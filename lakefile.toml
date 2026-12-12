@@ -1,0 +1,111 @@
+name = "NestedSamplingCLT"
+version = "0.1.0"
+defaultTargets = ["Challenge", "Solution", "ConditionalBirth", "CutoffLaws", "MassGeometry", "ParticleDynamics", "Evidence", "Fluctuations", "ObservationScale", "JointReduction"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "Challenge"
+srcDir = "model"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "ProofPlan"
+
+[[lean_lib]]
+name = "MassGeometry"
+roots = [
+  "MassGeometry", "PotentialConvexity", "PotentialLevels", "PriorMass",
+  "PotentialRays", "RadialInverse", "RadialDensity", "PolarSublevel", "MassRegularity", "AngularTrace", "AngularDisintegration",
+  "SurfaceJacobian", "SurfaceAreaChart", "SurfaceTangentArea", "SurfaceFiniteness",
+  "SurfaceChartAreaFormula", "ShellChartSmooth", "ShellChartTransfer", "ShellChartGluing"
+]
+
+[[lean_lib]]
+name = "CutoffLaws"
+roots = ["InitialCutoff", "InitialClock", "InitialEmpiricalCLT", "FixedNoise", "PositiveCutoffs"]
+
+[[lean_lib]]
+name = "ConditionalBirth"
+roots = ["ConditionalBirth", "MetropolisBirth", "ProposalSymmetry", "ProposalDensity", "KernelInvariance", "KernelComparison", "SpatialEnvelope", "KernelContinuity", "CutoffCell", "CutoffCellIteration"]
+
+[[lean_lib]]
+name = "ParticleDynamics"
+roots = [
+  "PopulationBalance", "CutoffDynamics", "BirthMartingale", "BirthBracket",
+  "RecordTies", "RecordDomination", "BoundaryTrim", "FluidTrim", "FluidUniqueness", "FluidWeakEquation",
+  "RecordTightness", "RecordLimit", "InitialCovariance", "RecordSpatialBound",
+  "MassCDFStability", "RecordDiffuseness", "LimitAdmissibility", "QuantileStability", "TrimStability",
+  "LiveTrimLimit", "BirthNoiseLimit", "SurvivorDriftLimit", "RecordPathRecovery", "RecordLawCompactness",
+  "ParticleRecordLLN", "ParticleObservableLLN", "CompletedMeasureLLN", "BirthBracketLimit",
+  "CompletedBirthBracket", "InitialSpacingBounds", "CopyMultiplicity", "BirthPredictionMass",
+  "HistoricalConcentration", "BirthSourceMoments", "SourceBernstein", "SourceConcentration",
+  "SourceFamilyMaximum", "CopyAtomMoments", "WordApproximation", "CutoffCellWidth",
+  "WordCellEnvelope", "WordContraction", "WordTelescoping", "WordBracket", "WordParameterGrid",
+  "WordBracketEntropy", "SourceRemainder", "SourceChainConstants", "SourceChaining", "WordOrbit",
+  "WordSourceChaining", "WordInnovationMaximum", "WordOrbitDrift", "OrbitDepthClosure",
+  "WordRecordMoment", "RecordCoordinateMoment", "CutoffFluctuationMoment", "DriftCoordinateMoment",
+  "HistoricalHigherMoments", "SourceHigherMoments", "HigherAtomMoments",
+  "LocalizedChainRates", "LocalizedSourceChain", "SourceRateLimits", "HigherWordSourceMoments",
+  "HigherWordRecordMoments", "HigherCutoffMoments", "HigherCoordinateMoments",
+  "WordDifferenceClass", "WordDifferenceDetermination", "WordDifferenceSource",
+  "HigherSpacingMoments", "CenteredClassError", "CutoffTimeStrip", "ExactCutoffCenter",
+  "CenteredClassDrift", "CenteredWordDifferenceRecursion", "WordDifferenceModulus", "AdaptiveWordModulus", "CutoffGridExpansion",
+  "WordShellContinuity", "LocalShellStripLimit", "LocalPhysicalDriftLimit",
+  "FixedPathProducts", "FixedPathIdentification", "InnovationTimeMoment", "DriftPathTightness",
+  "TimeMomentTightness", "FixedRecordPathTightness", "FixedRecordPathCLT",
+  "FixedGridTimeModulus", "PolygonTimeModulus", "RightPathModulus", "MovingCutTimeModulus",
+  "PolygonModulusLimit", "RecordCutRawPath", "RecordCutPolygonError", "RecordCutPolygonTightness", "RecordCutPolygonCLT",
+  "J1FiniteClocks", "FiniteJumpMeasurability", "J1UniformTransfer", "RecordCutJumpData", "RecordCutJumpExpansion", "RecordCutRawMeasurable",
+  "RecordCutJumpBound", "RecordCutSupBounds", "RecordCutRawCLT", "StepObservationPaths", "SamplerRawPaths", "EvidenceObservationPaths",
+  "RecordCutSupMoments", "RecordCutMovingEval", "RecordCutEvaluationMoments", "RecordCutPathMoments",
+  "ClockLogTails", "ClockTaylorBound", "ClockTaylorEnvelope", "CutoffClockControl",
+  "ClockTaylorMoment", "ClockCompanion",
+  "LiveCompanionRegularity", "LiveIncomingCutoff", "LiveInteriorShell", "LiveCompanionExpansion",
+  "LiveCompanion", "LiveProjectionMap", "LiveSupMoments", "PolygonProjectionTransfer", "LiveJointProjection",
+  "LiveProjectionGaussian", "RecordCutLivePathCLT", "CompletedEvidenceComparison",
+  "EvidenceProjectionMap", "CutoffSupMoments", "EvidenceSupMoments", "ObservationSupMoments",
+  "FullObservationProjection", "GaussianPathApproximation", "GaussianEvidenceCovariance",
+  "FullObservationMoments", "ExtendedEvidencePathLimit", "FullObservationPathLimit", "FullSourceApproximation",
+  "FullObservationApproximation", "FullObservationGaussian",
+  "MovingCutModulusLimit", "CountableRecordSourcePathCLT", "AsymptoticPathTightness",
+  "GeneralDrivingVector", "JointRecordSourceFiniteCLT", "JointRecordSourcePathCLT",
+  "RecordCutFiniteCLT", "LocalLiveTrimLimit", "MovingCutMeasurability", "CutoffMassCompanion", "IncomingInnovation", "IncomingRecord",
+  "FluidCutoffPerturbation", "PhysicalCutoffDrift"
+]
+
+[[lean_lib]]
+name = "Evidence"
+roots = ["EvidenceCentre", "StoppingMeasurability", "StoppingConsistency", "QuadratureComparison", "EvidenceProjection", "StoppingPath", "CompletedEvidenceLLN", "StoppedEvidenceLLN"]
+
+[[lean_lib]]
+name = "Fluctuations"
+roots = [
+  "InitialCompanions", "InitialVectorCLT", "InitialObservationCLT", "InitialPathCLT",
+  "BackwardSeries", "BackwardTime", "XiCovariance", "TimeBirthBracket",
+  "ContinuousTimeBracket", "BorelPrediction", "BorelBirthBracket", "BackwardBirthBracket",
+  "InitialMomentBounds", "InitialRawMoments", "WeakMomentConvergence", "SingletonPathMoments",
+  "BirthCharacteristic", "BirthCharacteristicArray", "BirthGaussianComparison", "BirthGaussianLimit",
+  "BirthVarianceL1", "BirthVarianceSum", "BirthTestCLT", "InitialBirthCLT", "BackwardNoiseCLT",
+  "BirthFiniteVariance", "BirthLinearCombination", "BirthFiniteCLT",
+  "BackwardNoiseProjection", "BackwardNoiseVector", "IntegratedCovariance", "ProjectionVariance",
+  "EvidenceCovarianceRegular"
+]
+
+[[lean_lib]]
+name = "ObservationScale"
+
+[[lean_lib]]
+name = "JointReduction"
+roots = [
+  "JointReduction", "InitialReduction", "ShellConsequences", "FixedHorizonReduction",
+  "BackwardNoiseMoment", "BackwardEquation", "CenteredRecordRecursion", "BackwardNoiseEquation",
+  "ComparisonSimplex", "SimplexL2", "RecordComparisonBounds", "RecordGaussianTransfer",
+  "RecordComparisonRegular", "RecordComparisonIteration", "RecordComparisonLimit", "IntegratedResidualLimit", "ResidualDomination",
+  "GeneratorWordClosure", "ResidualTimeIntegral", "LocalRecordComparison"
+]

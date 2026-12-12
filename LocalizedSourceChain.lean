@@ -1,0 +1,145 @@
+module
+
+public import SourceChaining
+public import SourceHigherMoments
+public import LocalizedChainRates
+
+/-! # Finite localized chaining for the physical source (G4.15–17) -/
+
+@[expose] public section
+noncomputable section
+open MeasureTheory Set Real
+namespace NestedSampling.SourceBrackets
+variable {d : ℕ} {ι : Type*} {C : ℕ → Type*} {M : Model d} {G : ι → Point d → ℝ}
+
+/-- As for links, retain the original finite index and pad unused brackets by zero. -/
+def occupiedLower (A : SourceBrackets M G C) (b : ℕ) (j : C b) : Point d → ℝ := by
+  classical
+  exact if j ∈ range (A.select b) then (A.bracket b j).lower else 0
+
+theorem occupiedLower_selected (A : SourceBrackets M G C) (b : ℕ) (i : ι) :
+    A.occupiedLower b (A.select b i) = (A.bracket b (A.select b i)).lower := by
+  simp [occupiedLower]
+
+theorem occupiedLower_properties [Nonempty ι] (A : SourceBrackets M G C)
+    (hG : ∀ i, Measurable (G i)) {σ : ℝ} (hσ : ∀ i, lpNorm (G i) 2 M.prior ≤ σ)
+    (b : ℕ) (j : C b) :
+    Measurable (A.occupiedLower b j) ∧ (∀ x, |A.occupiedLower b j x| ≤ 1) ∧
+      lpNorm (A.occupiedLower b j) 2 M.prior ≤ σ + 1/(2:ℝ)^b := by
+  classical
+  by_cases h : j ∈ range (A.select b)
+  · obtain ⟨i,rfl⟩ := h
+    rw [occupiedLower_selected]
+    let B := A.bracket b (A.select b i)
+    have hc := A.covers b i
+    have hm : MemLp (G i) 2 M.prior := MemLp.of_bound (hG i).aestronglyMeasurable 1
+      (ae_of_all _ (B.bound_of_contains hc))
+    refine ⟨B.measurable_lower,B.bound_lower, (lpNorm_le_lpNorm_add_lpNorm_sub hm
+      (by norm_num)).trans (add_le_add (hσ i) ?_)⟩
+    apply le_trans _ (A.width_le b (A.select b i))
+    apply lpNorm_mono_real (B.memLp_width M)
+    intro x
+    change |G i x - B.lower x| ≤ B.upper x - B.lower x
+    rw [abs_of_nonneg (sub_nonneg.mpr (hc x).1)]
+    exact sub_le_sub_right (hc x).2 _
+  · have hσ₀ : 0 ≤ σ := lpNorm_nonneg.trans (hσ (Classical.arbitrary ι))
+    simp only [occupiedLower, ite_eq_right h]
+    exact ⟨measurable_zero, fun _ => by norm_num, by simp; positivity⟩
+
+variable [∀ k, Fintype (C k)] [∀ k, Nonempty (C k)]
+
+/-- G4.16 before choosing the starting and stopping resolutions. The chain may
+have no links. Even in that case the terminal positive residual is retained. -/
+theorem finite_localized_source_chain [Nonempty ι] (A : SourceBrackets M G C)
+    (n p : ℕ) (hp : 0 < p) {H : ℝ} (hH : 0 ≤ H) (b L : ℕ) (hb : b ≤ L)
+    (hG : ∀ i, Measurable (G i)) {σ : ℝ} (hσ : ∀ i, lpNorm (G i) 2 M.prior ≤ σ)
+    (hSup : Measurable (fun ω => ⨆ i, supError H (interpolatedSource M.toSamplerData n (G i)) ω)) :
+    let κ := sourceConcentrationConstant M H
+    let K := historyConcentrationConstant M H
+    let BD := 1+(2*H+1)*2^M.T
+    let X := fun ω => ⨆ i, supError H (interpolatedSource M.toSamplerData n (G i)) ω
+    MemLp X p (runLaw M.toSamplerData n) ∧ lpNorm X p (runLaw M.toSamplerData n) ≤
+      localizedChainRaw n p (fun k => Fintype.card (C k)) κ K BD σ b L := by
+  classical
+  intro κ K BD X
+  have hp₁ : 1 ≤ (p : ENNReal) := by exact_mod_cast hp
+  let a := 1/(2:ℝ)^L
+  let μ := runLaw M.toSamplerData n
+  let E (j : ℕ) (i : C j) := (A.bracket j i).lower
+  let Z := interpolatedSource M.toSamplerData n
+  let V := sourceTestMaximum M n H (A.occupiedLower b)
+  let U (j : ℕ) := sourceTestMaximum M n H (A.link j)
+  let W (i : C L) := fun x => (A.bracket L i).upper x - (A.bracket L i).lower x
+  let R := sourceRemainderMaximum M n H W a
+  have hWm (i : C L) : Measurable (W i) := (A.bracket L i).measurable_upper.sub (A.bracket L i).measurable_lower
+  have hWn (i : C L) : 0 ≤ W i := fun x => sub_nonneg.mpr ((A.bracket L i).ordered x)
+  have hWb (i : C L) (x) : W i x ≤ 2 := by
+    dsimp [W]
+    linarith [(abs_le.mp ((A.bracket L i).bound_upper x)).2,(abs_le.mp ((A.bracket L i).bound_lower x)).1]
+  have hWπ (i : C L) : (∫ x, W i x ∂M.prior) ≤ a := A.terminal_prior_mean L i
+  have hF := A.occupiedLower_properties hG hσ b
+  have hV := interpolatedSource_family_max_lp M n hH (A.occupiedLower b) (fun i => (hF i).1)
+    (fun i => (hF i).2.1) (fun i => (hF i).2.2) p hp
+  have hU (j : ℕ) := interpolatedSource_family_max_lp M n hH (A.link j)
+    (fun i => (A.link_properties j i).1) (fun i => (A.link_properties j i).2.1)
+    (fun i => (A.link_properties j i).2.2) p hp
+  have hR := lpNorm_sourceRemainderMaximum_le_order M n p hp hH W hWm hWn hWb hWπ
+  let Y := (V + ∑ j ∈ Finset.Ico b L, U j) + R
+  have hSum : MemLp (∑ j ∈ Finset.Ico b L, U j) p μ := by
+    exact memLp_finsetSum' (Finset.Ico b L) (f := U) fun j _ => (hU j).1
+  have hY : MemLp Y p μ := (hV.1.add hSum).add hR.1
+  have hpath (ω) (i : ι) (t : ClockInterval H) (k : ℕ) (hk : b ≤ k) :
+      |Z (E k (A.select k i)) ω t| ≤ V ω + ∑ j ∈ Finset.Ico b k, U j ω := by
+    induction k, hk using Nat.le_induction with
+    | base =>
+      simpa only [E, V, occupiedLower_selected, Finset.Ico_self, Finset.sum_empty, add_zero]
+        using abs_le_sourceTestMaximum M n (A.occupiedLower b) (A.select b i) ω t
+    | succ k hk ih =>
+      let p := (A.select (k+1) i, A.select k i)
+      have hl := abs_le_sourceTestMaximum M n (A.link k) p ω t
+      rw [show A.link k p = E (k+1) p.1 - E k p.2 from A.link_selected k i,
+        interpolatedSource_sub _ n (A.bracket _ _).measurable_lower (A.bracket _ _).measurable_lower
+          (A.bracket _ _).bound_lower (A.bracket _ _).bound_lower] at hl
+      change |Z (E (k+1) _) ω t - Z (E k _) ω t| ≤ U k ω at hl
+      rw [Finset.sum_Ico_succ_top hk]
+      exact (abs_le.mpr ⟨by linarith [(abs_le.mp ih).1,(abs_le.mp hl).1],
+        by linarith [(abs_le.mp ih).2,(abs_le.mp hl).2]⟩)
+  have hxy (ω) : ‖X ω‖ ≤ Y ω := by
+    rw [Real.norm_of_nonneg (show 0 ≤ X ω from Real.iSup_nonneg fun i => Real.iSup_nonneg fun _ => abs_nonneg _)]
+    let : Nonempty (ClockInterval H) := ⟨⟨0,le_rfl,hH⟩⟩
+    apply ciSup_le
+    intro i
+    apply ciSup_le
+    intro t
+    let j := A.select L i
+    have hc := A.covers L i
+    have hgr := interpolatedSource_le_remainderMaximum M n hH W hWm hWb hWπ
+      ((hG i).sub (A.bracket L j).measurable_lower)
+      (g := G i - E L j) (fun x => sub_nonneg.mpr ((hc x).1)) j
+      (fun x => sub_le_sub_right (hc x).2 _) ω
+    have hdiff := (abs_interpolatedSource_le_supError _ n (G i - E L j) ω t).trans hgr
+    rw [interpolatedSource_sub _ n (hG i) (A.bracket L j).measurable_lower
+      ((A.bracket L j).bound_of_contains hc) (A.bracket L j).bound_lower] at hdiff
+    change |Z (G i) ω t - Z (E L (A.select L i)) ω t| ≤ R ω at hdiff
+    simp only [Y,Pi.add_apply,Finset.sum_apply]
+    change |Z (G i) ω t| ≤ V ω + (∑ j ∈ Finset.Ico b L, U j ω) + R ω
+    have hp := hpath ω i t L hb
+    apply abs_le.mpr
+    exact ⟨by linarith [(abs_le.mp hp).1,(abs_le.mp hdiff).1],
+      by linarith [(abs_le.mp hp).2,(abs_le.mp hdiff).2]⟩
+  refine ⟨hY.mono' hSup.aestronglyMeasurable (ae_of_all _ hxy),(lpNorm_mono_real hY hxy).trans ?_⟩
+  calc
+    _ ≤ lpNorm V p μ + ∑ j ∈ Finset.Ico b L, lpNorm (U j) p μ + lpNorm R p μ :=
+      (lpNorm_add_le (hV.1.add hSum) hp₁).trans (add_le_add_left
+        ((lpNorm_add_le hV.1 hp₁).trans (add_le_add_right
+          (lpNorm_sum_le (fun j _ => (hU j).1) hp₁) _)) _)
+    _ ≤ _ := by
+      unfold localizedChainRaw
+      apply add_le_add _ hR.2
+      apply add_le_add
+      · simpa only [one_mul] using! hV.2
+      · apply Finset.sum_le_sum
+        intro j _
+        simpa only [Fintype.card_prod,Nat.cast_mul,mul_assoc] using! (hU j).2
+
+end NestedSampling.SourceBrackets
