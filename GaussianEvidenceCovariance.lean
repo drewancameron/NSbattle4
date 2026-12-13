@@ -19,13 +19,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 /-- The covariance with one scalar observation, retained as an element of the
 original Banach space. For a path-valued law, this is a continuous path. -/
-private def covarianceVector (μ : Measure E) (Y : E →L[ℝ] ℝ) : E :=
+def covarianceVector (μ : Measure E) (Y : E →L[ℝ] ℝ) : E :=
   (∫ w, Y w • w ∂μ) - (∫ w, Y w ∂μ) • (∫ w, w ∂μ)
 
 /-- Evaluation, time integration, and any other continuous linear observation
 may be taken inside the centered vector moment. Hölder gives Bochner
 integrability on the original probability space. -/
-private theorem covarianceVector_apply {μ : Measure E} [IsProbabilityMeasure μ]
+theorem covarianceVector_apply {μ : Measure E} [IsProbabilityMeasure μ]
     (hμ : MemLp id 2 μ) (X Y : E →L[ℝ] ℝ) :
     X (covarianceVector μ Y) = covariance Y X μ := by
   have hy : MemLp (fun w => Y w) 2 μ := hμ.continuousLinearMap_comp Y

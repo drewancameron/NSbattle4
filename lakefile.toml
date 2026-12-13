@@ -1,6 +1,6 @@
 name = "NestedSamplingCLT"
 version = "0.1.0"
-defaultTargets = ["Challenge", "Solution", "ConditionalBirth", "CutoffLaws", "MassGeometry", "ParticleDynamics", "Evidence", "Fluctuations", "ObservationScale", "JointReduction"]
+defaultTargets = ["Challenge", "Solution", "ConditionalBirth", "CutoffLaws", "MassGeometry", "ParticleDynamics", "Evidence", "Fluctuations", "ObservationScale", "JointReduction", "EvidenceInference", "PosteriorInference"]
 
 [[require]]
 name = "mathlib"
@@ -13,6 +13,38 @@ srcDir = "model"
 
 [[lean_lib]]
 name = "Solution"
+
+[[lean_lib]]
+name = "EvidenceInference"
+roots = [
+  "EvidenceResponseBounds", "EvidenceResponse", "EvidenceResponseCovariance", "EvidenceResponseVariance",
+  "EvidenceLikelihoodVariance", "EvidenceInitialVarianceEstimator", "EvidenceAuxiliaryPairs",
+  "EvidencePositiveEvolution", "EvidenceStudentization", "EvidenceFittedQuantiles", "EvidenceCalibrationCDF",
+  "EvidenceCutOperator", "EvidenceCurveEvolution", "EvidenceFittedResponse", "EvidenceFittedVariance",
+  "EvidenceCalibrationTarget", "EvidenceFittedWalk", "EvidencePoissonTimes", "EvidencePoissonPath",
+  "EvidencePoissonDraw", "EvidenceWalkStream", "EvidencePoissonWaiting", "EvidenceInnerSimulation",
+  "EvidencePriorRejection", "EvidenceOuterConcentration", "EvidenceInitialSampling", "EvidenceBirthSampling",
+  "EvidenceVarianceSampling", "EvidenceVarianceConsistency", "EvidenceVarianceEstimator",
+  "EvidenceRecordedCalibration", "EvidenceRecordedLiveVariance", "EvidenceRecordedBirthVariance",
+  "EvidenceRecordedResponse", "EvidenceRecordedStop", "EvidencePrefixVariance", "EvidenceVarianceContinuity",
+  "EvidenceResponseHorizon", "EvidenceRecordedOracleStop", "EvidencePrefixResponsePivot",
+  "EvidencePrefixGridVariance", "EvidenceProposalDensity", "EvidenceEmpiricalTransition",
+  "EvidenceTransitionQuadrature", "EvidenceRecordedCutQuadrature", "EvidenceEmpiricalTransitionLimit",
+  "EvidenceEmpiricalGridResponse", "EvidenceWithinRunEstimator", "EvidenceEmpiricalGridHorizon",
+  "EvidenceWithinRunFixedToStop", "EvidenceVaryingCutAverage", "EvidenceCompactAverages", "EvidenceCompactQuadrature",
+  "EvidenceEmpiricalReplacementLimit", "EvidencePositiveEquation", "EvidenceResponseTimeMesh",
+  "EvidenceGridLocalError", "EvidenceGridDefectIntegral", "EvidenceGridDefectBound", "EvidenceGridFitLimit", "EvidenceWithinRunConsistency", "EvidenceWithinRunPivots",
+  "EvidenceGridCutStrip", "EvidenceFiniteCloudStability", "EvidenceGridResidual", "EvidenceRecordedKernelIntegral",
+  "EvidenceAnchorTransfer", "EvidenceAnchorVariance", "EvidenceAnchorFit", "EvidenceAnchorInference",
+  "EvidenceReportedMomentBound", "EvidenceReportedMoments", "EvidenceInference"
+]
+
+[[lean_lib]]
+name = "PosteriorInference"
+roots = ["StoppingCrossing", "StoppedPathDelta", "JointStoppedEvidence", "MarkedCompleted",
+  "MarkedCompletedApproximation", "MarkedPolygon", "MarkedResponse", "PosteriorPaths", "PosteriorCLT", "PosteriorInference",
+  "MarkedAnchorFit", "MarkedAnchorTimeMesh", "MarkedAnchorGrid", "MarkedAnchorOracle", "MarkedNondegeneracy", "MarkedPathCovariance", "PosteriorStudentization",
+  "MarkedAnchorInference", "PosteriorEvidenceCompatibility", "PosteriorAnchorInference", "PosteriorNondegeneracy"]
 
 [[lean_lib]]
 name = "ProofPlan"

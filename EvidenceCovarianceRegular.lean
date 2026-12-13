@@ -87,7 +87,9 @@ variable (M : Model d) {m : Point d} (hm : M.V m = 0)
       (∃ B : ℝ, ∀ x, |g x| ≤ B) → tau M a g = M.massAngularTrace m a g)
 include hm hτ
 
-private theorem response {s t : A → ℝ} (hs : Measurable s) (ht : Measurable t)
+/-- Joint measurability and a uniform bound for the backward response to a
+bounded Borel family of terminal tests. -/
+theorem response {s t : A → ℝ} (hs : Measurable s) (ht : Measurable t)
     (hs0 : ∀ y, 0 ≤ s y) {H : ℝ} (htH : ∀ y, t y ≤ H)
     {f : A → Point d → ℝ} (hf : BB (Function.uncurry f)) :
     BB (fun p : A × Point d => backward M (s p.1) (t p.1) (f p.1) p.2) := by

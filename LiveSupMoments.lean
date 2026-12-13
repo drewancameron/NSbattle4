@@ -117,26 +117,27 @@ theorem abs_live_fluctuation_le_unshifted_trim (M : Model d) (n : ℕ)
   apply le_of_eq
   ring
 
-/-- The raw physical live supremum has row-uniform moments of every positive
-integer order under the original product measures. -/
-theorem live_sup_moment_order (M : Model d) (F : Tests M m l) {H : ℝ} (hH : 0 ≤ H)
-    (i : Fin l) (p : ℕ) (hp : 0 < p) :
-    ∃ C : ℝ, ∀ n,
-      let X := supError H (fun ω t => fluctuation M F n ω t (.live i))
-      MemLp X p (runLaw M.toSamplerData n) ∧ lpNorm X p (runLaw M.toSamplerData n) ≤ C := by
-  obtain ⟨C,hC⟩ := F.bounded_base i
+/-- G5.63–64 for deterministic bounded Borel tests. One constant works
+for every test with the specified envelope, including row-dependent tests. -/
+theorem live_sup_moment_order_borel (M : Model d) {H : ℝ} (hH : 0 ≤ H)
+    (p : ℕ) (hp : 0 < p) (C : ℝ) :
+    ∃ A : ℝ, ∀ {f : Point d → ℝ}, Measurable f → (∀ x, |f x| ≤ C) → ∀ n,
+      let X := supError H (fun ω t => sqrt (population n) *
+        (liveMean M.toSamplerData n ω (completed n t) f - fluidLiveMean M t f))
+      MemLp X p (runLaw M.toSamplerData n) ∧ lpNorm X p (runLaw M.toSamplerData n) ≤ A := by
   let K := max 1 C
   have hK : 0 < K := lt_of_lt_of_le zero_lt_one (le_max_left ..)
-  have hb (x) : |F.base i x| ≤ K := (hC x).trans (le_max_right ..)
-  let G := fun (_ : Fin 1) (x : Point d) => F.base i x / K
-  have hG (j) : Measurable (G j) := (F.continuous_base i).measurable.div_const K
-  have bG (j x) : |G j x| ≤ 1 := by
-    rw [show G j x = _ from rfl, abs_div,abs_of_pos hK,div_le_one hK]
-    exact hb _
   obtain ⟨W,_,hw⟩ := wordOrbitRecord_uniform_order_all (m := 1) M p hp hH
   obtain ⟨Q,_,hq⟩ := scaledCurrentCutoff_moments_order M p hp hH
   let R := ((log (2*H+3)+p)/sqrt 2 + 2/exp 1)/copyExponent (2*H+1)
   refine ⟨K*(W*((1:ℕ)+1:ℝ)^2 + R + exp H * Q + 2), ?_⟩
+  intro f hf hC
+  have hb (x) : |f x| ≤ K := (hC x).trans (le_max_right ..)
+  let G := fun (_ : Fin 1) (x : Point d) => f x / K
+  have hG (j) : Measurable (G j) := hf.div_const K
+  have bG (j x) : |G j x| ≤ 1 := by
+    rw [show G j x = _ from rfl, abs_div,abs_of_pos hK,div_le_one hK]
+    exact hb _
   intro n X
   let N := population n
   let μ := runLaw M.toSamplerData n
@@ -154,18 +155,18 @@ theorem live_sup_moment_order (M : Model d) (F : Tests M m l) {H : ℝ} (hH : 0 
     rw [Real.one_le_sqrt]
     unfold N population
     linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hbound (ω) (s : ClockInterval H) : |fluctuation M F n ω s (.live i)| ≤ Z ω := by
-    apply (abs_live_fluctuation_le_unshifted_trim M n ω s.2 (F.continuous_base i).measurable hb).trans
+  have hbound (ω) (s : ClockInterval H) : |sqrt (population n) * (liveMean M.toSamplerData n ω (completed n s) f - fluidLiveMean M s f)| ≤ Z ω := by
+    apply (abs_live_fluctuation_le_unshifted_trim M n ω s.2 hf hb).trans
     let j := completed n s
     let u := (j:ℝ)/N
     let q := currentMass M n ω j
     let a : Icc (0:ℝ) 1 := ⟨q,currentMass_bounds M n ω j⟩
     have hus : u ≤ s := (div_le_iff₀' hN).mpr (Nat.floor_le (mul_nonneg hN.le s.2.1))
     have ht : u ∈ Icc 0 H := ⟨by unfold u; positivity, hus.trans s.2.2⟩
-    have he : cutTest M q (F.base i) = K • cutTest M q (G 0) := by
+    have he : cutTest M q f = K • cutTest M q (G 0) := by
       funext x
       by_cases h : M.mass x < q <;> simp [cutTest,h,G,mul_div_cancel₀ _ hK.ne']
-    have hrec : |centeredRecord M n ω u (cutTest M q (F.base i))| ≤ K*U ω := by
+    have hrec : |centeredRecord M n ω u (cutTest M q f)| ≤ K*U ω := by
       rw [he,centeredRecord_smul,abs_mul,abs_of_pos hK]
       apply mul_le_mul_of_nonneg_left _ hK.le
       exact (le_wordOrbitRecord M hG bG ω ht.1 (⟨0,[.cut a],le_rfl⟩ : WordOrbitIndex 1 1)).trans
@@ -178,14 +179,14 @@ theorem live_sup_moment_order (M : Model d) (F : Tests M m l) {H : ℝ} (hH : 0 
   have hm : Measurable X := by
     apply measurable_supError_of_right hH
     · intro t _
-      exact ((measurable_liveMean _ n (completed n t) (F.continuous_base i).measurable).sub_const
-        (fluidLiveMean M t (F.base i))).const_mul _
+      exact ((measurable_liveMean _ n (completed n t) hf).sub_const
+        (fluidLiveMean M t f)).const_mul _
     · intro ω t _
-      have hl : Tendsto (fun s => liveMean M.toSamplerData n ω (completed n s) (F.base i))
-          (𝓝[≥] t) (𝓝 (liveMean M.toSamplerData n ω (completed n t) (F.base i))) :=
+      have hl : Tendsto (fun s => liveMean M.toSamplerData n ω (completed n s) f)
+          (𝓝[≥] t) (𝓝 (liveMean M.toSamplerData n ω (completed n t) f)) :=
         tendsto_const_nhds.congr' ((eventually_completed_eq_right n t).mono fun s hs =>
-          congrArg (fun k => liveMean M.toSamplerData n ω k (F.base i)) hs.symm)
-      exact (hl.sub (continuous_fluidLiveMean_borel M (F.continuous_base i).measurable hb
+          congrArg (fun k => liveMean M.toSamplerData n ω k f) hs.symm)
+      exact (hl.sub (continuous_fluidLiveMean_borel M hf hb
         ).continuousWithinAt.tendsto).const_mul _
     · exact fun ω => ⟨Z ω,fun s hs => hbound ω ⟨s,hs⟩⟩
   have hd (ω) : ‖X ω‖ ≤ Z ω := by
@@ -204,5 +205,16 @@ theorem live_sup_moment_order (M : Model d) (F : Tests M m l) {H : ℝ} (hH : 0 
   · rw [lpNorm_const_smul,coe_nnnorm,Real.norm_of_nonneg (exp_pos _).le]
     exact mul_le_mul_of_nonneg_left hv.2 (exp_pos _).le
   · simp [hp.ne']
+
+/-- The raw physical live supremum has row-uniform moments of every positive
+integer order under the original product measures. -/
+theorem live_sup_moment_order (M : Model d) (F : Tests M m l) {H : ℝ} (hH : 0 ≤ H)
+    (i : Fin l) (p : ℕ) (hp : 0 < p) :
+    ∃ C : ℝ, ∀ n,
+      let X := supError H (fun ω t => fluctuation M F n ω t (.live i))
+      MemLp X p (runLaw M.toSamplerData n) ∧ lpNorm X p (runLaw M.toSamplerData n) ≤ C := by
+  obtain ⟨C,hC⟩ := F.bounded_base i
+  obtain ⟨A,hA⟩ := live_sup_moment_order_borel M hH p hp C
+  exact ⟨A,hA (F.continuous_base i).measurable hC⟩
 
 end NestedSampling
