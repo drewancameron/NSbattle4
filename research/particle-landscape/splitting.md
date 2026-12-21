@@ -2,7 +2,7 @@
 
 [Research map](README.md) · [Lean handoff](next-session.md)
 
-Research note, 21 December 2026. This extends the [December review](../../PARTICLE_SYSTEMS_LITERATURE_REVIEW.md). The mathematical proposals below are **unformalised**. Paper locators use the linked full texts, including author versions when numbering varies.
+Research note, 21 December 2026. This extends the [December review](../../PARTICLE_SYSTEMS_LITERATURE_REVIEW.md). Lean now verifies the [scalar reflection integrals](../../ParticleMirrorIntegral.lean) and [slope change](../../ParticleMirrorRight.lean) given the orbit responses. Identification with the sampler and the other proposals remain open. Paper locators use the linked full texts, including author versions when numbering varies.
 
 The most useful distinction is the conditional law of a child. Exact conditional draws give the ideal Poisson benchmark. Continuing an independent path from a crossing gives a committor variance. A fixed number of attempts from a static survivor can give **either sign** relative to the ideal variance, even under detailed balance. Two testable calculations below separate these mechanisms. A third proposal gives a way to state a batch theorem without confusing deterministic time change with additional noise.
 
@@ -35,7 +35,7 @@ $$
 \quad D(u)=\tfrac32e^u-\tfrac25e^{2u}-\tfrac1{10}e^{-3u}-1.
 $$
 
-This is a statement about the **moving cut of one**. The [scheduled record and cut theorem](../../RefreshRecordCutMoments.lean) then gives convergence of its scaled variance on the original row laws `runLaw M.toSamplerData n`, $N=n+2$. One can use the deterministic test $C_b$ at time $b$ as well. Further transfers would give the same limiting clock variance via [the scheduled companions](../../RefreshConclusion.lean) or the variance coefficient $a^2[D(b)+\int_0^bD]$ for the fixed-level probability CLT via record inversion. These transfers remain proof tasks. The benchmark $b$ compares particles at fixed $b$, with a population limit first.
+This is a statement about the **moving cut of one**. The [scheduled record and cut theorem](../../RefreshRecordCutMoments.lean) then gives convergence of its scaled variance on the original row laws `runLaw M.toSamplerData n`, $N=n+2$. One can use the deterministic test $C_b$ at time $b$ as well. Further transfers would give the same limiting clock variance via [the scheduled companions](../../RefreshConclusion.lean) or give the variance coefficient $a^2[D(b)+\int_0^bD]$ for the capped fixed-level survival estimate by [the proved inversion](../../ParticleClearance.lean) once the kernel and covariance are identified. The benchmark $b$ compares particles at fixed $b$, with a population limit first.
 
 **Physical realization.** Use target $E=[0,1)$, likelihood $1-z$ and the Borel involution $R(0)=0$, $R(z)=1-z$ for $z>0$. Reflection preserves uniform probability and yields a reversible deterministic kernel. Extend the quantile map by zero outside $E$. Apply [quantile_record_clt](../../RankKernels.lean) with this target and [realizes_kernel_map](../../RankBalance.lean) to obtain a smooth-space lift whose attempted rank is $R(z)$ a.s. at **every** start. This handles the mass-zero endpoint without silently introducing rank one. On rank tests, the strict step accepts the reflection precisely when $R(z)<r_s=e^{-s}$, else keeps $z$. The existence quantifier should retain this action, in addition to reversibility. The lift is a mathematical benchmark requiring access to ranks, with no efficiency claim about unknown probabilities.
 
@@ -64,6 +64,8 @@ $$
  D'(b)+D(b)-1=-\frac{(x-1)^3(6x^2+3x+1)}{5x^3}<0.
 $$
 The variance vanishes at zero and is positive thereafter because the response is nonconstant. This route only needs one scalar covariance. It avoids formalising a general operator positivity theorem first. The result is compatible with [strict excess for finite Gaussian random walks](../../CLOCK_VARIANCE_EXCESS.md), whose argument needs positivity. It also separates reversibility from the even-power hypothesis used for distance diagnostics by [Talbot & Prathaban, preprint, 14 December 2026](https://arxiv.org/abs/2612.23250).
+
+**At the boundary.** The [shrinking-window study](rates-and-diagnostics.md#shrinking-window-at-log-2) extends the scalar pair formula to $t>\log 2$. The two formulas agree at $\log 2$, and the derivative of their difference there is $31/12$. The resulting finite-row prediction is a hypothesis.
 
 **Two robustness checks.** For this example $J\le N^2$ almost surely when $a\ge1/2$. At a bad maximum $y$ a bad parent reflects below $y$ and a good parent either stays good or proposes strictly below $y$ on acceptance. The exceptional rank $1/2$ is a.s. absent. Each such maximum disappears in at most $N$ events, and each of the $N$ initial pairs contributes at most one bad rank. This argument is specific to reflection.
 

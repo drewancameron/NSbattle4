@@ -6,7 +6,7 @@
 
 **Restart prompt**
 
-> Continue with [E2](#next-goals). Import `ParticleExtensions` and open `ParticleReview`. Use parallel Astra proof writers on separate modules and independent Claude Opus 5.5 reviews of compiled results. For the original fixed Gaussian proposal split off the all-rejection part of the kernel, bound paths whose last acceptance lands in the terminal set, and control the resulting backward response error. Take the population limit first. Follow the proof plan and update this handoff.
+> Continue [goal 4, target A step 2](adaptation.md#proof-obligations-in-dependency-order) on the new clipped Gaussian and oracle rows. Import `ParticleExtensions` and open `ParticleReview`. Read [the verified scope](#deterministic-scaling-and-the-adaptive-birth-law) first. Start parallel Astra writers on the proposal density envelope, the historical domination and concentration recursion, and the matrix parameter brackets. Use independent Claude Opus 5.5 reviews of compiled results. Run the full build and both axiom audits, then update memory. Leave the separate `computo/` draft alone.
 
 ## What is proved
 
@@ -70,30 +70,41 @@ The [total decrement](../../ParticleG3Decrement.lean) includes a subtraction at 
 
 [The simulator](../../numerical/evidence.py) records the actual parent slot on every birth and the number of accepted moves. [Sparse G3 replay](../../numerical/genealogy.py) agrees with a dense reference. [The paired calibration](../../numerical/GENEALOGY_RESULTS.md) covers 6,000 earlier Gaussian trajectories at both endpoints, 3,000 additional control and stress runs, and a separate 8,000-run G0 error decomposition with partial seed overlap. The dominant-founder warning missed 183 of 194 held-out strict signed-contrast misses. The parent test had power against its matching alternative and could miss a different bias. Keep the unconditional coverage results. Stopped fit moment limits and relative consistency for the actual stopped posterior variance are still open.
 
+## E2 and the mirror window
+
+[`rareThreshold_limit`](../../ParticleE2.lean) proves [E2](efficiency.md#e2-the-exact-rare-threshold-coefficient-for-fixed-gaussian-moves) from the original smooth model with fixed Gaussian covariance and fixed $T\ge1$. At the unique point $x$ with $M.V(x)=0$, the coefficient `rareCoefficient M x` lies in $(0,2)$. It includes $D(0)$ as well as the integrated birth contribution. The [fixed-level population limits](../../ParticleE2Population.lean) precede $b\to\infty$. Use `rareClock_iterated` for the post-replacement current log clock, `rareHit_iterated` for capped strict clearance and `rareSurvival_iterated` for relative variance of the capped product estimate. The cap $H(b)>b$ stays fixed across rows. There is no uniform claim for $b_N$ or $T_N$.
+
+The [proposal bound](../../ParticleE2Volume.lean), [positive accepted-path remainder](../../ParticleE2Acceptance.lean) and [holding comparison](../../ParticleE2Comparison.lean) yield [`rareClock_comparison`](../../ParticleE2Variance.lean), uniform in every seed and $0\le s\le b$ for $b\ge1$. [Terminal contraction](../../ParticleE2Integral.lean) and [joint continuity](../../ParticleE2Peak.lean) identify the exponent. [Benchmarks](../../ParticleE2Benchmarks.lean) check the scalar functional. [G0 quadrature](../../numerical/rare_clock.csv) separately checks the full response through $b=16$.
+
+The [shrinking-window experiment](rates-and-diagnostics.md#shrinking-window-at-log-2) covers 90,000 mirror paths across five populations with nine levels per path. Both [scalar formulas](../../ParticleMirrorIntegral.lean) and [the derivative gap](../../ParticleMirrorRight.lean) are checked conditional on the proposed orbit response. The paired $x=0$ versus $x=4$ change on 10,000 fresh runs at $N=65536$ was $0.8015\pm0.0138$, compared with 0.7743 predicted. The residual after subtracting $31/12$ times the observed change in scaled time past clearance was $0.0140\pm0.0074$. The next mathematical step is to realize the reversible rank kernel and prove its orbit response. A local expansion through the random clearance needs separate moment control.
+
+## Deterministic scaling and the adaptive birth law
+
+**[Target B](adaptation.md#target-b-a-quantitative-criterion-for-logarithmic-growth-of-the-clock-variance) is proved for $B_s=\sigma^2 e^{-2s/d}I$, $\sigma>0$.** [`scaleClock_covariance` and `scaleClock_excess`](../../ParticleScaleBand.lean) give the initial-plus-integrated variance and the parent–child form for a measurable family of reversible schedules. The [isotropic theorem](../../ParticleScale.lean) uses constants independent of $T,b$. For every sufficiently large fixed $T$, the liminf and limsup of $V_T(b)/b$ as $b\to\infty$ lie between $1/(1-2d_0^T)>1$ and $1/(1-2(1-\epsilon)^T)$. [Both tend to one](../../ParticleScaleAttempts.lean) as $T\to\infty$ last. For each fixed $T$ sufficiently large scale multipliers force exponential growth. [G0 quadrature](adaptation.md#g0-at-a-deterministic-scale) checks 180 combinations of scale, attempts, level and resolution.
+
+This is a deterministic covariance. The [time-dependent supported response](../../ParticleScaleResponse.lean) has an [ordered equation](../../ParticleScaleEquation.lean) and [unit mean](../../ParticleScaleMean.lean). The [variance comparison](../../ParticleScaleComparison.lean) needs bounds on a quadratic form. For general matrix curves the [minorization](../../ParticleScaleMinorization.lean), [rejection floor](../../ParticleScaleRejection.lean) and [Gaussian square argument](../../ParticleScaleConvolution.lean) must still be extended. No population limit on the new rows is implicit in the deterministic theorem.
+
+**[Target A step 1](adaptation.md#verified-physical-rows) is proved.** [`clippedRule` and `oracleRule`](../../ParticleAdaptive.lean) use the original row law. Use [`AdaptiveRule.condExp_birth_history`](../../ParticleAdaptiveBirth.lean) for a bounded Borel test of the deletion history and child. The selected schedule may depend on row, index, pre-birth cloud and fresh order. The fit at birth $k+1$ uses $s=k/N$ and all $N-1$ survivors including ties, with their own mean and covariance divisor $N-1$. It is frozen before drawing the parent. [`clippedBirth_predict`](../../ParticleAdaptive.lean) averages this walk over the survivor labels. Both clipped fits are positive definite and lie between $ce^{-2H/d}I$ and $CI$ through $\lfloor NH\rfloor$. Equal bounds give identical paths. [The quadratic fluid discrepancy](../../ParticleAdaptiveCancellation.lean) is only one part of step 4.
+
 ## Next goals
 
-**3. [E2, exact rare-threshold coefficient](efficiency.md#e2-the-exact-rare-threshold-coefficient-for-fixed-gaussian-moves).** Start from the checkout containing [G4](../../ParticleG4.lean) and [the G3 calibration](../../numerical/GENEALOGY_RESULTS.md). Confirm that `ParticleExtensions` exports `ParticleReview.splitTimeGenealogy_integral`. Keep the Gaussian covariance and $T\ge1$ fixed. After $N\to\infty$ at each fixed $b$, seek the limit of $e^{-b}V(b)$ as $b\to\infty$. Start three independent modules.
-
-1. Split off the all-rejection path using [the atom formula](../../CopyMultiplicity.lean). Show the rest is a positive subkernel. Bound the chance of a last acceptance in $A_b$ by the sum of $T$ proposal bounds from arbitrary intermediate states using [the spatial envelope](../../SpatialEnvelope.lean).
-2. Solve the holding-only equation and propagate the accepted-path forcing through the ordered series. Aim for $0\le w_s-u_s\le CT(b-s)e^{-s}$. Use the constrained-mean identity to pass to second moments.
-3. Prove acceptance continuity at the peak, the integrable tail bound and the limit under the contracting terminal law. Keep both the time-zero variance and the integrated variance. Check the coefficient against copying and a one-attempt prior redraw before attempting the Gaussian quadrature.
-
-**Further numerical work.** [The mirror check](rates-and-diagnostics.md#held-out-mirror-check) supports a leading $N^{-1/2}$ correction at $\log 2$ on a held-out population of 16,384. At $0.4$ the grid-adjusted data favour $1/N$ and at $0.625$ neither simple power fits well. Test $t=\log 2-x/\sqrt N$ and retain all within-run bin covariances. The full G1, G3 and G4 rates remain open. [F1](branching.md) is an optional independent comparison.
+**4. [Live adaptation](adaptation.md#proof-obligations-in-dependency-order).** Start from `clippedMatrix_horizon`. For $m=c e^{-2H/d}$ dominate each increment density by $(C/m)^{d/2}$ times the $CI$ density and iterate a positive envelope through all $T$ attempts. Extend [record domination](../../RefreshDomination.lean) and [concentration](../../RefreshConcentration.lean) on these rows. Give each [bracket letter](../../RefreshWordBrackets.lean) a separate covariance parameter, with a deterministic compact net and the one-sided mass approximation. Obtain the source bound and fourth moments before using consistency of the unbounded fit. Then prove the empirical prediction comparison and the fixed-horizon record CLT. A strict-cut limit, a clock companion and inversion are separate milestones.
 
 ### Later priorities
 
 | Order | Goal | First step or limitation |
 |---|---|---|
-| 4 | [Live adaptation](adaptation.md) | Start with deterministic covariance scaling like $e^{-2s/d}I$, then compare the survivor-fitted proposal with its deterministic limit. Establish when clock variance grows logarithmically in inverse mass. |
-| 5 | [Counterexamples](splitting.md) | Verify the below-Poisson reflection calculation and the $N=2$ prior-redraw survival bias. |
+| 5 | [Counterexamples](splitting.md) | Identify the below-Poisson reflection kernel and orbit response, then address the $N=2$ prior-redraw survival bias. |
 | 6 | [A2–A3](thresholds.md), [T2](totals.md), [scheduled companions](../../RefreshConclusion.lean#L55) | Complete path limits, native covariance, live, mass and clock comparisons, and stopping. Uncapped threshold times require care because a pure-copy schedule can miss forever. |
 | 7 | [Batched deaths](splitting.md#c-a-batch-theorem-and-the-clock-to-use) | Start with two victims and a frozen survivor pool. Check the batch clock and centring. |
 | 8 | [Plateaus, mode loss and shrinking tolerances](boundaries.md) | Specify persistent ranks for plateaus. Treat shrinking masses and growing horizons separately from fixed-region occupancy. |
 | 9 | [Moderate deviations](../../PARTICLE_SYSTEMS_LITERATURE_REVIEW.md#tail-probabilities-beyond-the-central-limit-theorem) | Begin at a fixed interior level. Fixed moments alone do not control errors on the proposed exponential scale. |
 
+The full G1, G3 and G4 rates remain open. [F1](branching.md) is an optional independent comparison.
+
 ## Recheck from the project root
 
-On 21 December the default build passed 4,654 jobs. The source check verified 900 public declarations through `ParticleExtensions`. The environment audit covered 9,238 declarations across 623 local modules, including 1,835 from 149 particle modules. Both checks found only `propext`, `Classical.choice` and `Quot.sound`. Three parallel Astra writers and 33 independent Claude Opus 5.5 proof readings contributed to this stage. All 22 Python tests passed. [Gaussian reproduction](../../numerical/GENEALOGY_RESULTS.md#reproduction) · [Split counts and regressions](rates-and-diagnostics.md#held-out-mirror-check)
+**21 December 2026, through deterministic scaling and the adaptive birth law.** The default build passed 4,699 jobs. The public import check verified 1,182 declarations. The compiled audit covered 9,722 declarations from 668 local modules, including 2,319 declarations from 194 particle modules. Both checks found only `propext`, `Classical.choice` and `Quot.sound`. All 29 Python tests passed. Three parallel Astra proof writers contributed. Independent Claude Opus 5.5 readings covered all 31 new Lean modules and the numerical study. [Proof record](../../PROOF_PLAN.md#verification-of-the-particle-extensions) · [G0 scaling](adaptation.md#g0-at-a-deterministic-scale) · [E2 check](efficiency.md#checks-on-the-coefficient) · [Mirror data](rates-and-diagnostics.md#shrinking-window-at-log-2)
 
 The source inventory uses Python 3.11 or later. The two Lean checks can also be run individually. The numerical tests use NumPy and SciPy.
 
@@ -103,4 +114,7 @@ lake env lean research/particle-landscape/CheckExtensions.lean
 python3 research/particle-landscape/check_exports.py
 lake env lean research/particle-landscape/AuditExtensions.lean
 python3 -m unittest discover -s numerical
+python3 -B research/particle-landscape/split_window.py
+python3 -m numerical.rare_clock
+python3 -m numerical.scale_clock
 ~~~

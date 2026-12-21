@@ -17,6 +17,11 @@ public import ParticleG3Audit
 public import ParticleG4Shape
 public import ParticleG4DifferentGaussian
 public import ParticleOccupancy
+public import ParticleE2
+public import ParticleE2Benchmarks
+public import ParticleMirrorRight
+public import ParticleScaleAttempts
+public import ParticleAdaptive
 
 /-! # Joint limit for strict thresholds, records and completed marked totals
 
@@ -55,4 +60,20 @@ walk gives a shell correction of rank at most two.
 `familyMeanSubstitution_rate` isolates the G1 observed-mean correction.
 `g3FounderConcentration_rate` and
 `SeedAudit.mixture_ever_cross` address two separate single-run diagnostics.
+
+For fixed Gaussian proposals, `rareThreshold_limit` gives the exact
+coefficient of inverse-mass growth. `rareClock_iterated`, `rareHit_iterated`
+and `rareSurvival_iterated` take the population limit at each fixed level
+first. `rareCoefficient_mem_Ioo` bounds the coefficient strictly between
+zero and two. Separately, `mirrorDensity_integral` checks the scalar
+integral and `mirrorRight_derivative_gap` checks the slope change given
+the proposed rank-reflection responses.
+
+For deterministic isotropic covariance σ² exp(-2s/d) I, the backward
+variance satisfies the finite-attempt bounds in `scaledGaussian_growth`.
+`scaledGaussian_eventually` and `scaledGaussian_ideal` vary the attempt count
+after the level limit. `scaledGaussian_large` handles large scale multipliers.
+These are deterministic results. On the physical rows `clippedBirth_law`
+and `clippedBirth_predict` give the conditional law and expectation at a
+single event. Equality of adaptive and oracle CLTs remains open.
 -/

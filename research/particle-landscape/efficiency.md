@@ -2,7 +2,7 @@
 
 [Research map](README.md) · [Reflection example](splitting.md) · [Adaptive scale](adaptation.md) · [Earlier clock proof](../../CLOCK_VARIANCE_EXCESS.md)
 
-**The E1 identity is proved in Lean.** [The marked covariance decomposition](../../ParticleExcess.lean) allows bounded Borel marks at two ordered times. [The clearance corollary](../../ParticleClearance.lean) gives the corresponding covariance limit under the row laws. The sign criteria below and E2 remain analytical questions. The [earlier Gaussian note](../../CLOCK_VARIANCE_EXCESS.md) gives proofs on paper of strict excess and order $1/a$ for fixed Gaussian proposals.
+**E1 and E2 are proved in Lean.** [The marked covariance decomposition](../../ParticleExcess.lean) allows bounded Borel marks at two ordered times. [The clearance corollary](../../ParticleClearance.lean) gives the corresponding covariance limit under the row laws. The general sign criteria remain analytical questions. [E2](../../ParticleE2.lean) identifies the exact coefficient for fixed Gaussian moves. The [earlier Gaussian note](../../CLOCK_VARIANCE_EXCESS.md) gives proofs on paper of strict excess and order $1/a$ for fixed Gaussian proposals.
 
 ## The comparison to make
 
@@ -35,51 +35,62 @@ The two products must both appear. A list of reversible factors need not be self
 
 ## E2. The exact rare-threshold coefficient for fixed Gaussian moves
 
-**Target.** Use only the original smooth model and original fixed Gaussian proposal covariance $S\succ0$, $T\ge1$ fixed. No alignment of prior, potential or proposal is required. For $A_s=\{z<e^{-s}\}$ and the unique maximiser $x_*$ define
+**Proved in Lean.** Import [ParticleExtensions](../../ParticleExtensions.lean) and open `ParticleReview`. Fix the original smooth model, Gaussian proposal covariance $S\succ0$ and attempt count $T\ge1$. The prior and likelihood can have different centres. No covariance alignment is required. For $A_s=\{z<e^{-s}\}$ and the likelihood maximiser $x_*$ (equivalently $M.V(x_*)=0$), define
 $$
  \alpha_s(x)=\int_{A_s} q_S(y-x)\min(1,p(y)/p(x))\,dy,\qquad
  \rho_s(x)=(1-\alpha_s(x))^T,\qquad
  D(s)=\exp\left(-2\int_s^\infty[1-\rho_v(x_*)]\,dv\right).
 $$
-Write $V(b)=\mathrm{xiCov}(M,b,C_b1,b,C_b1)$. Seek
+Write $V(b)=\mathrm{xiCov}(M,b,C_b1,b,C_b1)$. [The limit](../../ParticleE2.lean) and [strict bounds](../../ParticleE2Bounds.lean) give
 $$
  \boxed{\displaystyle \lim_{b\to\infty} e^{-b} V(b)
        =D(0)+\int_0^\infty e^{-s}D(s)\,ds\ \in(0,2).}
 $$
-In Lean this is a `Tendsto` at `atTop` of a deterministic real function. By the compiled clock moments this takes $N\to\infty$ at **each fixed $b$ first** for $N\operatorname{Var}(-\log q_{\lfloor Nb\rfloor})$. With A1 it also applies to $N\operatorname{Var}(A_b^N)/a_b^2$. It makes no joint assertion for $b=b_N$, $\delta_N$ or $T_N$. The factor at time zero is essential.
 
-**Proposed proof.** Write $a=e^{-b}$ and $w_s=w_s^{b,1}$ for $0\le s\le b$. Its support, lower-time equation, $0\le w_s\le e^{b-s}$ and $\mu_s w_s=1$ are the inputs in [the earlier calculation](../../CLOCK_VARIANCE_EXCESS.md). Write $P_v=\rho_v I+J_v$, splitting off the path of all rejections. $J_v$ is a positive subkernel for paths with at least one acceptance. Define
+**Take the population limit first.** On row $n$ use the physical $N=n+2$ and `runLaw M.toSamplerData n`. At each fixed $b\ge0$, [three row limits](../../ParticleE2Population.lean) equal $V(b)$. The [iterated limits](../../ParticleE2.lean) multiply those limits by $a=e^{-b}$ and send $b$ to infinity. The cap $H(b)>b$ is fixed with respect to $N$.
+
+| Statistic inside the population limit | Fixed level | Iterated limit |
+|---|---|---|
+| $N\operatorname{Var}(-\log q_{\lfloor Nb\rfloor})$ using the maximum mass after replacement | `rareClock_population` | `rareClock_iterated` |
+| $N\operatorname{Var}(J/N)$ for the first strict clearance index capped at $\lfloor NH(b)\rfloor$ | `rareHit_population` | `rareHit_iterated` |
+| $N\operatorname{Var}((1-1/N)^J)/a^2$ at that same index | `rareSurvival_population` | `rareSurvival_iterated` |
+
+The deterministic result is `rareThreshold_limit`. The strict bounds are `rareCoefficient_mem_Ioo`. [Public checks](CheckExtensions.lean) instantiate the formula and a cap of $b+1$. No claim is made for a simultaneous sequence $b_N$, $\delta_N$ or $T_N$.
+
+### How the coefficient arises
+
+For $0\le s\le b$ use the [clock response and holding response](../../ParticleE2Base.lean)
 $$
+ w_s=U_{s,b}C_b1,\qquad
  u_s(x)=1_{A_b}(x)\exp\!\left(\int_s^b\rho_v(x)\,dv\right).
 $$
-This solves the same equation using only the holding term. A path with an acceptance ending inside $A_b$ had a proposal in $A_b$ at its last acceptance. Each attempt, even from a random intermediate position, has conditional probability at most $\|q_S\|_\infty\operatorname{Leb}(A_b)$ of proposing there. The compact sublevel and positivity of the prior give $\operatorname{Leb}(A_b)\le C a$ for large $b$. Hence $J_v u_v\le C T e^{-v}$ uniformly in the seed and in $v\le b$. The existing [spatial envelope](../../SpatialEnvelope.lean) and [atom formula](../../CopyMultiplicity.lean) are useful inputs. Check the subtraction of the all-rejection term explicitly. The cruder $P_v f\le f+\text{const}\int f$ alone loses the required coefficient.
 
-Subtract the integral equations. The forcing in $w_s-u_s$ is $\int_s^b C_v J_v u_v\,dv$ and its propagator is $C_vP_v$. Positivity and the ordered-series bound give
+1. **Separate the rejection path.** For one attempt the accepted part integrates the value at the destination. Rejection retains the seed. For $k$ attempts subtract $(1-\alpha_s)^k f$ explicitly. [Induction on the walk](../../ParticleE2Acceptance.lean) bounds the remaining positive operator on bounded nonnegative measurable $f$ by $k\sup_x\int f(x+e)\,Q_S(de)$. At the first attempt, paths with a later acceptance use the induction bound from either next state. When every later attempt rejects, an acceptance now contributes at most the test at this proposal. This charges the last acceptance even when earlier attempts changed position.
+2. **Use the terminal volume.** All $A_b$ for $b\ge1$ lie in one compact sublevel. There the prior density is bounded below by a positive constant. [The translated Gaussian proposal bound](../../ParticleE2Volume.lean) is uniform over every intermediate seed. With $P_v=\rho_v I+J_v$ and $0\le u_v\le e^{b-v}1_{A_b}$ it gives $0\le J_v u_v\le C e^{-v}$. Here and below the model constant includes $T$. It also gives $1-\rho_v(x)\le C' e^{-v}$ for all $v\ge0$ by using the probability bound through time one.
+3. **Propagate the error.** The [lower-time equations](../../ParticleE2Equation.lean) use $C_vP_v$ for $w$ and multiplication by $\rho_v$ for $u$. Every earlier cut contains the terminal cut. [Iterating their difference](../../ParticleE2Comparison.lean) gives a lower barrier zero and upper barrier $C(b-s)e^{-s}$, each up to $2e^b(b-s)^k/k!$. Let $k$ tend to infinity at fixed $b$. The [constrained mean](../../ParticleE2Variance.lean) $\mu_s w_s=1$ now gives
 $$
- 0\le w_s-u_s\le C T\int_s^b e^{v-s}e^{-v}\,dv=CT(b-s)e^{-s}.
+ 0\le a\,\mu_s(w_s^2-u_s^2)\le 2aC(b-s)e^{-s}.
 $$
-Since $\mu_s w_s=1$, the error when replacing $a\mu_s(w_s^2)$ by $a\mu_s(u_s^2)$ is bounded by $2aCT(b-s)e^{-s}$. For the holding part there is an exact identity
+4. **Average at the peak.** [Exact normalization](../../ParticleE2Integral.lean) gives
 $$
- a\mu_s(u_s^2)
- =e^{-s}\mathbb E_{\pi(\,\cdot\,|A_b)}
-    \left[\exp\!\left(-2\int_s^b(1-\rho_v(X))\,dv\right)\right].
+ a\mu_s(u_s^2)=e^{-s}\mathbb E_{\pi(\cdot\mid A_b)}
+     \left[\exp\!\left(-2\int_s^b(1-\rho_v(X))\,dv\right)\right].
 $$
-The sets $A_b$ contract to $x_*$. For fixed $v$ the acceptance probability is continuous at the peak by Gaussian integration. The uniform tail $1-\rho_v(x)\le CT e^{-v}$ at late $v$ follows by the same volume bound, so the expectation tends to $D(s)$. Extend the variance integrand by zero beyond $b$ and use $a\operatorname{Var}_{\mu_s} w_s\le e^{-s}$. Dominated convergence in the initial and integrated terms gives the proposed coefficient. The finite integral and strictly positive acceptance at the peak give the strict bounds. This route avoids a spectral theorem and even the clock-excess identity. Dependence following a successful move still matters at every *fixed* threshold.
+   The strict boundary is proposal-null at each fixed seed and time. This yields [joint continuity](../../ParticleE2Peak.lean) of $\alpha$ and $\rho$. The exponential tail bound gives convergence of the exponent jointly as $b\to\infty$ and $X\to x_*$. The quadratic potential bound places the entire terminal set inside any prescribed neighbourhood of $x_*$ eventually. The displayed expectation therefore tends to $D(s)$.
+5. **Keep initialization.** At each fixed $s\ge0$, $a\operatorname{Var}_{\mu_s}w_s\to e^{-s}D(s)$. At zero the strict unit cut retains the whole prior, giving $D(0)$. Extend the birth integrand by zero outside $(0,b)$. The [variance bound](../../ParticleE2Variance.lean) by $e^{-s}$ gives [dominated convergence](../../ParticleE2.lean) over the positive half-line. Both improper integrals are integrable. At zero every proposal passes the mass cut and the prior ratio is positive. Continuity and $T\ge1$ give strict loss of holding probability on a positive interval, hence $0<D(0)<1$. The birth contribution is at most one.
 
-**Tests.** In the pure-copy benchmark the coefficient is two. For attempted iid prior redraw with $T=1$, $\rho_s=1-e^{-s}$, giving $(1+e^{-2})/2$ by direct integration. This case uses the prior mass of $A_b$ to bound a redraw, independently of the Gaussian volume bound. For G0 the one-attempt acceptance at the peak is $(8/9)[1-(1-r)^9]$, $r=e^{-s}$, by radial Gaussian integration. Midpoint quadrature of the proposed coefficient gives approximately 0.097330, 0.023391 and 0.005841 for $T=1,4,16$. This checks the scalar integral only. An independent comparison with a tail-resolving response solver would be a stronger test. The existing fixed-grid clock solver may miss $A_b$ for very large $b$.
+### Checks on the coefficient
 
-~~~python
-from math import exp
-for n in (4096, 65536):
-    for T in (1, 4, 16):
-        prefix = integral = 0.0
-        for j in range(n):
-            r = (j + 0.5) / n
-            p = 8/9 * (1 - (1-r)**9)
-            step = (1 - (1-p)**T) / (r*n)
-            integral += exp(-2*prefix - step) / n
-            prefix += step
-        print(n, T, integral + exp(-2*prefix))
-~~~
+[Lean evaluates the scalar formula](../../ParticleE2Benchmarks.lean) at $\rho_s=1$ for pure copying and $\rho_s=1-e^{-s}$ for one attempted prior redraw. The values are $2$ and $(1+e^{-2})/2$ respectively. These are checks on the functional given the holding curve. Neither benchmark is a fixed nondegenerate Gaussian walk.
 
-**Failure tests.** The argument uses fixed bounded proposal density, finite $T$ and shrinking sublevels. A deterministic reflection may move within a small rank set with probability one. A covariance scaled to the shell can have density growing like $1/r_s$. Neither satisfies this forcing estimate. The [adaptive-scale question](adaptation.md) asks for a different rate in precisely that setting.
+For the [G0 fixture](../../CLOCK_VARIANCE_EXCESS.md#gaussian-check), the peak acceptance is $(8/9)[1-(1-r)^9]$ at $r=e^{-s}$. [The numerical check](../../numerical/rare_clock.py) integrates this scalar loss and decay in mass with DOP853. A separate radial solve uses the full attempted transition, including accepted paths. It evolves $g=e^{s-b}w_s$ by $(P_s-I)g$ in increasing lag $b-s$, admitting each additional mass cell at its log-mass midpoint. The mesh has 64 cells inside $A_b$ and 64 per unit log mass outside. [Results at both resolutions](../../numerical/rare_clock.csv) give the initial and integrated parts separately.
+
+| $T$ | $D(0)$ | Birth limit | Sum | Full $e^{-b}V(b)$ at $b=8$ | At $b=16$ |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.00654354 | 0.09078630 | 0.09732984 | 0.10065844 | 0.09733287 |
+| 4 | 0.00031015 | 0.02308068 | 0.02339083 | 0.02550165 | 0.02339214 |
+| 16 | 0.00001925 | 0.00582174 | 0.00584098 | 0.00786880 | 0.00584215 |
+
+Halving the resolution to 32 changes the three full values at $b=16$ by at most $4.3\times10^{-6}$. The mean check is a conservation check for the discretisation. It supplies no numerical error bound. Reproduce from the project root with `python3 -m numerical.rare_clock`. [Regression tests](../../numerical/test_rare_clock.py) include both finite-$b$ pure-copy terms.
+
+**Scope.** A deterministic reflection can stay within a small rank set with probability one. Gaussian covariance scaled to the shell can give proposal density of order $1/r_s$. The uniform forcing bound above need not hold in either setting. [The deterministic isotropic schedule](adaptation.md#target-b-a-quantitative-criterion-for-logarithmic-growth-of-the-clock-variance) has logarithmic backward variance for sufficiently many fixed attempts. The population limit on the new rows remains open.

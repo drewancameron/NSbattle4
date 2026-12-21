@@ -2,6 +2,10 @@
 
 14 December 2026
 
+**Update, 21 December.** [E2](research/particle-landscape/efficiency.md#e2-the-exact-rare-threshold-coefficient-for-fixed-gaussian-moves) sharpens the rare-threshold bound below. [Lean](ParticleE2.lean) identifies the coefficient of inverse mass for fixed Gaussian proposals, including the initial variance. The row limits cover the post-replacement clock and the capped strict threshold reports. The strict excess over the ideal clock at each positive fixed level remains a separate analytical result.
+
+**Scale-dependent proposals.** For covariance $\sigma^2 e^{-2s/d}I$, [Lean proves](ParticleScaleAttempts.lean) that the deterministic backward variance grows linearly in $b$ for every sufficiently large fixed attempt count. [The Gaussian square identity](ParticleScaleConvolution.lean) and [accepted quadratic form](ParticleScaleAccepted.lean) verify the positivity argument of section 3 for these isotropic increments. The [fitted and oracle row laws](ParticleAdaptive.lean) identify births conditional on the cloud and order. A fixed-level population theorem for these rows remains open. [Results and numerical checks](research/particle-landscape/adaptation.md)
+
 **Every fixed, finite Gaussian random-walk replacement strictly increases the limiting log-mass clock variance above the ideal value.** Fix an observation time $b>0$, a positive-definite proposal covariance $S$, and $T\ge1$ Metropolis attempts per birth. Let $q_N(b)$ be the largest prior mass among the live particles after $\lfloor Nb\rfloor$ deletions. Write $\Gamma_b$ for the Gaussian limit of $\sqrt N[-\log q_N(b)-b]$. Under the assumptions of the project's joint CLT its variance satisfies
 
 $$

@@ -7,17 +7,10 @@ import numpy as np
 from scipy.special import i0e
 
 
-def clock_excess(cells):
-    if cells < 2:
-        raise ValueError("The grid needs cells on both sides of the terminal mass")
-    horizon = 1.0
-    proposal_variance = 1 / 8
-    terminal_mass = math.exp(-horizon)
-    inside = max(1, min(cells - 1, round(cells * terminal_mass)))
-    edges = np.concatenate((
-        np.linspace(0, terminal_mass, inside + 1),
-        np.linspace(terminal_mass, 1, cells - inside + 1)[1:],
-    ))
+def radial_cells(edges, proposal_variance=1 / 8):
+    """G0 cell widths and one-attempt probabilities of moving to other cells."""
+    if not np.isfinite(proposal_variance) or proposal_variance <= 0:
+        raise ValueError("proposal_variance must be positive and finite")
     widths = np.diff(edges)
     mass = (edges[:-1] + edges[1:]) / 2
     radius = np.sqrt(-2 * np.log1p(-mass))
@@ -29,9 +22,29 @@ def clock_excess(cells):
     density = i0e(bessel_arg) * np.exp(-radial_gap**2 / (2 * proposal_variance))
     density /= proposal_variance * np.maximum(1 - mass[:, None], 1 - mass[None, :])
     accepted = density * widths[None, :]
+    # A proposal within the same cell leaves every grid test unchanged.
+    # Include it in the holding term. On coarse grids near mass 1 the
+    # midpoint estimate of that diagonal integral can be too large.
+    np.fill_diagonal(accepted, 0.)
+    if np.any(accepted.sum(axis=1) > 1):
+        raise ValueError("refine the mass grid to get nonnegative holding probabilities")
+    return widths, accepted
+
+
+def clock_excess(cells):
+    if cells < 2:
+        raise ValueError("The grid needs cells on both sides of the terminal mass")
+    horizon = 1.0
+    terminal_mass = math.exp(-horizon)
+    inside = max(1, min(cells - 1, round(cells * terminal_mass)))
+    edges = np.concatenate((
+        np.linspace(0, terminal_mass, inside + 1),
+        np.linspace(terminal_mass, 1, cells - inside + 1)[1:],
+    ))
+    widths, accepted = radial_cells(edges)
     acceptance_prefix = np.cumsum(accepted, axis=1)
 
-    response = (mass < terminal_mass).astype(float)
+    response = (np.arange(cells) < inside).astype(float)
     innovation_variance = 0.0
     parent_child_excess = 0.0
     maximum_mean_error = 0.0

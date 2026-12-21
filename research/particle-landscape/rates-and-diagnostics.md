@@ -39,7 +39,7 @@ $$
 d(\delta)=2\left[(2e^{-\delta}-1)e^{2\delta}
  +2\int_0^\delta e^{-u}e^{2(\delta-u)}\sinh u\cosh u\,du\right].
 $$
-[Independent quadrature](split_rates.py) of this expression agreed at every nominal bin edge to $2\times10^{-14}$ with $F(u)=3(e^u-1)-0.6(e^{2u}-1)-(e^{-3u}-1)/15$. This checks the calculation given the orbit response. Formal identification of that particular kernel and closed form remains open.
+[Independent quadrature](split_rates.py) of this expression agreed at every nominal bin edge to $2\times10^{-14}$ with $F(u)=3(e^u-1)-0.6(e^{2u}-1)-(e^{-3u}-1)/15$. This checks the calculation given the orbit response. The [scalar closed form](../../ParticleMirrorIntegral.lean) is now proved in Lean given the orbit response. The kernel identification remains open.
 
 **Held-out predictions.** The [regressions](split_fits.csv) use inverse estimated MC variances as weights on the first four populations. They fit $m_N=\theta+cN^{-p}$ with $\theta$ fixed at $F(t)$ or estimated. For grid sensitivity subtract $F(\lfloor Nt\rfloor/N)-F(t)$ from every total mean, and for bin comparisons evaluate differences of $F$ at the two remaining durations on the floored grid. Hold-out residuals below divide observed minus predicted by the combined training-prediction and hold-out standard error, treating weights as fixed. Coefficient errors describe Monte Carlo uncertainty under the indicated model.
 
@@ -50,7 +50,7 @@ $$
 | Adjusted, $1/2$ | 1.257599 ± 0.000608 | 0.31 | −1.77 |
 | Adjusted, $1$ | 1.269822 ± 0.000380 | −15.17 | 24.10 |
 
-The last two CSV columns use the two-population estimate $(4^p m_{16384}-m_{4096})/(4^p-1)$ and its MC error for each power. These estimates include the held-out observation. At $p=1/2$ the cancellation $2m_{16384}-m_{4096}$ gives $1.257734\pm0.000572$ on the nominal grid, compatible with 1.258333. Copying at the same time gives $1.999752\pm0.000279$ at $N=16384$ against 2. At $t=0.4$ the grid-adjusted, free-intercept $1/N$ fit had training weighted residual sum of squares 0.32 and hold-out residual 0.15. At $0.625$ neither pure power described the training data well (51.17 for $1/\sqrt N$, 12.72 for $1/N$, each with two residual degrees of freedom). The two interior scaled differences at $N=16384$ were −0.003 and −0.043 after flooring. A plausible next test is the shrinking window $t=\log 2-x/\sqrt N$ at several fixed $x$. No universal correction follows from this screen.
+The last two CSV columns use the two-population estimate $(4^p m_{16384}-m_{4096})/(4^p-1)$ and its MC error for each power. These estimates include the held-out observation. At $p=1/2$ the cancellation $2m_{16384}-m_{4096}$ gives $1.257734\pm0.000572$ on the nominal grid, compatible with 1.258333. Copying at the same time gives $1.999752\pm0.000279$ at $N=16384$ against 2. At $t=0.4$ the grid-adjusted, free-intercept $1/N$ fit had training weighted residual sum of squares 0.32 and hold-out residual 0.15. At $0.625$ neither pure power described the training data well (51.17 for $1/\sqrt N$, 12.72 for $1/N$, each with two residual degrees of freedom). The two interior scaled differences at $N=16384$ were −0.003 and −0.043 after flooring. The [next experiment](#shrinking-window-at-log-2) uses the shrinking window $t=\log 2-x/\sqrt N$ at several fixed $x$. No universal correction follows from this screen.
 
 ~~~sh
 c++ -O3 -std=c++17 research/particle-landscape/split_rates.cpp -o /tmp/ns-split-rates
@@ -60,6 +60,60 @@ python3 -m numerical.genealogy_figures
 ~~~
 
 The C++ standard library can change the integer draws. The summaries and figure can be rebuilt directly from the saved archive and [Gaussian calibration](../../numerical/genealogy_calibration.csv).
+
+## Shrinking window at log 2
+
+**The mean discrepancy is largest at the boundary.** The paired difference between the boundary and four window units earlier was $0.8015\pm0.0138$ on a fresh population of 65,536. A calculation using the change in slope and a Gaussian clearance error predicts 0.7743. The difference is 1.98 Monte Carlo standard errors. The proposed change in slope accounts for most of the paired difference. These data do not establish the limiting rate. The experiment concerns ordered related pairs with unit marks.
+
+### Where the slope changes
+
+Put $B=\log 2$, $a=e^{-t}$ and $\ell=-\log(1-a)$. [Lean checks the left formula](../../ParticleMirrorIntegral.lean) given the [proposed orbit responses](splitting.md#a-a-reversible-move-below-the-poisson-variance), including $F(B)=151/120$. For $t>B$ the paired interval changes. If $s<\ell$, the unpaired good ranks have length $1-e^{-s}$ and the worse ranks with a good partner range from $1-a$ to $e^{-s}$. Pairs with both ranks outside the terminal set contribute zero. Divide the rank lengths by the current mass $e^{-s}$. Writing $\delta=t-s$, the proposed density at these split times is
+$$
+d_+(s,t)=2\left[(e^s-1)e^{2\delta}
+    +2\int_0^{\ell-s} e^{-u} e^{2(\delta-u)}\sinh u\cosh u\,du\right].
+$$
+For $\ell<s<t$, each terminally good rank can only copy and the proposed density is $2e^{t-s}$. Call the sum of the two integrals over $s$ the right formula $F_+(t)$. [Lean proves](../../ParticleMirrorRight.lean) $F_+(B)=F(B)$ and $(F_+-F)'(B)=31/12$ for the scalar continuations. The first interval contributes the entire slope gap. Its density difference has derivative $2(e^{B-s}+e^{-3(B-s)})$ at $B$. Numerical integration of this derivative over the four limiting quarters gives candidate slopes 0.69323, 0.63071, 0.61071 and 0.64868. The Lean check covers the total slope gap. Identifying the physical reflection kernel and orbit responses in Lean remains open.
+
+### Paired test on the original event grid
+
+For each path let $J$ be the first completed index with maximum rank strictly below $1/2$. At $t_x=B-x/\sqrt N$ put $k_x=\lfloor Nt_x\rfloor$, $x_g=\sqrt N(B-k_x/N)$, and use
+$$
+ Y_x=\sqrt N\{m_x-F(k_x/N)\},\qquad P_x=(k_x-J)_+/\sqrt N.
+$$
+Here $m_x$ is the path's ordered pair count divided by $N-1$. The [sampler](split_rates.cpp) counts pre-event maxima below one-half, so $P_x$ is observed even on paths still above the threshold at the last level. We used $x=4,3,2,1.5,1,0.75,0.5,0.25,0$ in that order on every path. The table uses one MC standard error. We compute the standardized discrepancies before rounding, using whole-run differences $\Delta Y_x=Y_x-Y_4$ and $\Delta P_x=P_x-P_4$.
+
+**Hypothesis.** If random displacement of the change of regime accounts for the first-order bias, the mean of $\Delta Y_x$ should be close to $(31/12)\mathbb E\Delta P_x$. A separate prediction replaces $\sqrt N(J/N-B)$ by a centred normal with variance $\sigma^2=151/120-B$, the proposed clock variance at $B$. It uses
+$$
+  g(z)=\sigma\phi(z/\sigma)-z\Phi(-z/\sigma),\qquad
+  (31/12)\{g(x_g)-g(4_g)\},
+$$
+where $\phi,\Phi$ are the standard normal density and CDF and $4_g$ denotes the grid distance at $x=4$. No parameter is fitted. At the nominal boundary the unpaired prediction is $(31/12)\sigma/\sqrt{2\pi}=0.774794$. A finite-row expansion would need a local comparison through the random change of regime and sufficient control to pass to expectations.
+
+| $N$ | Paths | Mean $\Delta Y_0$ ± MC error | Gaussian prediction | Mean $\Delta Y_0-(31/12)\Delta P_0$ ± MC error |
+|---:|---:|---:|---:|---:|
+| 256 | 20,000 | 0.7410 ± 0.0171 | 0.7394 | −0.0165 ± 0.0155 |
+| 1,024 | 20,000 | 0.7496 ± 0.0150 | 0.7436 | 0.0075 ± 0.0128 |
+| 4,096 | 20,000 | 0.7941 ± 0.0127 | 0.7722 | 0.0121 ± 0.0098 |
+| 16,384 | 20,000 | 0.7619 ± 0.0108 | 0.7695 | 0.0013 ± 0.0073 |
+| 65,536 held out | 10,000 | 0.8015 ± 0.0138 | 0.7743 | 0.0140 ± 0.0074 |
+
+![Paired mirror discrepancy and residual after subtracting the observed time spent copying](split_window.svg)
+
+Whiskers show 1.96 pointwise MC errors. Symbols are offset horizontally. The line joins the held-out Gaussian predictions. At $N=65536$ the **unpaired** means of $Y_x$ were 0.795, 0.310, 0.090 and 0.002 at $x=0,0.5,1,2$. At $x=0$, 50.15% of runs had a post-clearance event. The smaller populations were used to investigate the mechanism. The main comparison on the fresh $N=65536$ paths was $x=0$ against $x=4$.
+
+Of the 0.0272 gap between the observed boundary contrast and the Gaussian prediction, 0.0132 comes from the greater mean time spent copying after clearance than the normal approximation predicts. The remaining 0.0140 is 1.88 MC standard errors above zero, so the pointwise 95% interval includes zero. Across the eight comparisons with $x=4$, the largest absolute standardized residual was 2.06 at $x=0.75$. This maximum is exploratory because the levels share trajectories and the intervals are pointwise.
+
+[Window paths](split_window.csv.gz) · [Fresh paths](split_window_holdout.csv.gz) · [Summary](split_window_summary.csv) · [Covariances](split_window_cov.csv) · [Analysis](split_window.py)
+
+The archives contain integer counts, the replicate, seed, level code in the order above, terminal index and unscaled post-clearance count. The covariance file contains the sample covariance of all 54 coordinates per population, with four bins and their total on the $1/(N-1)$ scale and $P_x$ on the $1/\sqrt N$ scale at each of nine levels. Reverse merges matched the full forward descendant vectors at all four reset times on every path. The analysis checks the integer totals, every paired level and the common clearance time where observed. It reconstructs the standard errors for the scaled, paired and corrected discrepancies in all 225 summary rows from those covariance matrices. Rebuild from the archives with the last two commands. Integer sampling can vary across C++ standard libraries.
+
+~~~sh
+c++ -O3 -std=c++17 research/particle-landscape/split_rates.cpp -o /tmp/ns-split-rates
+/tmp/ns-split-rates --window | gzip -n > research/particle-landscape/split_window.csv.gz
+/tmp/ns-split-rates --holdout | gzip -n > research/particle-landscape/split_window_holdout.csv.gz
+python3 -B research/particle-landscape/split_window.py
+python3 -m numerical.genealogy_figures
+~~~
 
 ## Which rates are supported?
 

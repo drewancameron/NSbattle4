@@ -173,3 +173,57 @@ example (hrev : S.Reversible) {t : ℝ} (ht : 0 < t) :
 #print axioms ParticleReview.differentCov_gaussian
 #print axioms ParticleReview.SeedAudit.mixture_ever_cross
 #check ParticleReview.splitProfileLimit_survival
+
+-- E2. The initial cloud supplies D(0) in addition to the birth integral.
+open scoped Topology in
+example {x : Point d} (hx : M.V x = 0) :
+    Tendsto (fun b => r b * xiCov M b (cutTest M (r b) (fun _ => 1))
+      b (cutTest M (r b) (fun _ => 1))) atTop
+      (𝓝 (rareDecay M x 0 + ∫ s in Ioi (0:ℝ), r s * rareDecay M x s)) ∧
+    rareCoefficient M x ∈ Ioo 0 2 :=
+  ⟨rareThreshold_limit M hx,rareCoefficient_mem_Ioo M x⟩
+
+-- Each inner limit is over the physical rows at fixed b with fixed cap b+1.
+open scoped Topology in
+example {x : Point d} (hx : M.V x = 0) :
+    Tendsto (fun b => r b * limUnder atTop (fun n => population n *
+      covariance (survival (.gaussian M) (b+1) b n) (survival (.gaussian M) (b+1) b n)
+        (runLaw M.toSamplerData n) / (r b)^2)) atTop (𝓝 (rareCoefficient M x)) :=
+  rareSurvival_iterated M hx (fun b => b+1) (fun b _ => lt_add_one b)
+
+#check ParticleReview.rareClock_iterated
+#check ParticleReview.rareHit_iterated
+#print axioms ParticleReview.rareThreshold_limit
+#print axioms ParticleReview.rareClock_iterated
+#print axioms ParticleReview.rareSurvival_iterated
+#print axioms ParticleReview.mirrorDensity_integral
+#print axioms ParticleReview.mirrorRight_derivative_gap
+
+-- T = n+1 below. Each inner level limit holds T fixed.
+open scoped Topology in
+example {σ : ℝ} (hσ : 0 < σ) :
+    Tendsto (fun n => liminf (scaleRatio M σ n) atTop) atTop (𝓝 1) ∧
+    Tendsto (fun n => limsup (scaleRatio M σ n) atTop) atTop (𝓝 1) :=
+  scaledGaussian_ideal M hσ
+
+example : ∃ γ : ℝ, 0 < γ ∧ ∀ᶠ σ : ℝ in atTop, ∃ C : ℝ, 0 < C ∧
+    ∀ᶠ b : ℝ in atTop, C * Real.exp (γ*b) ≤ scaledGaussianVariance M σ b :=
+  scaledGaussian_large M
+
+-- On a physical row n, the population is n+2. The fit omits one label.
+example (c C κ : ℝ) (hc : 0 < c) (hcC : c ≤ C)
+    {n : ℕ} (k : ℕ) (X : Label n → Point d) (o : OrderCode n) :
+    (clippedMatrix M c C κ k X o).PosDef :=
+  clippedMatrix_posDef M c C κ hc hcC k X o
+
+example (σ κ : ℝ) :
+    clippedRule M (σ^2) (σ^2) κ = oracleRule M (σ^2) (σ^2) κ :=
+  clippedRule_eq_oracle M κ σ
+
+#check ParticleReview.scaledGaussian_eventually
+#check ParticleReview.clippedBirth_law
+#check ParticleReview.clippedBirth_predict
+#print axioms ParticleReview.scaledGaussian_ideal
+#print axioms ParticleReview.scaledGaussian_large
+#print axioms ParticleReview.clippedBirth_law
+#print axioms ParticleReview.clippedBirth_fluid_error

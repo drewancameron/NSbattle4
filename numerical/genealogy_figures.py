@@ -1,4 +1,4 @@
-"""Rebuild both report figures from the published CSV summaries."""
+"""Rebuild the report figures from the published CSV summaries."""
 import csv
 import math
 from pathlib import Path
@@ -49,6 +49,31 @@ def mirror():
     save_svg(fig, SPLIT/"split_rates.svg")
 
 
+def window():
+    with (SPLIT/"split_window_summary.csv").open() as stream:
+        rows = [r for r in csv.DictReader(stream) if r["field"] == "total"]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.7), layout="constrained")
+    for ax, key, title in zip(axes, ("paired", "residual"),
+                              ("Paired change from x = 4", "After the clearance correction")):
+        ax.set_title(title, weight="bold", loc="left", pad=10, fontsize=11)
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="#e3eaf2")
+        ax.axhline(0, color="#93a1ae", lw=1)
+        ax.set(xlabel="Distance x below log 2 in units of 1/√N", xticks=range(5),
+               xlim=(-.18, 4.18), ylabel="√N × difference")
+        for n, color, marker, offset in [(16384, BLUE, "o", -.035), (65536, ORANGE, "s", .035)]:
+            cell = [r for r in rows if int(r["N"]) == n]
+            x = np.array([float(r["x"]) for r in cell])
+            if n == 65536 and key == "paired":
+                ax.plot(x, [float(r["predicted_paired"]) for r in cell],
+                        color=INK, lw=1, label="Gaussian prediction")
+            ax.errorbar(x+offset, [float(r[key]) for r in cell],
+                        yerr=[1.96*float(r[key+"_se"]) for r in cell], color=color,
+                        fmt=marker, markersize=4, capsize=2, label=f"N = {n:,}")
+    axes[0].legend(frameon=False, loc="upper right", fontsize=9)
+    save_svg(fig, SPLIT/"split_window.svg")
+
+
 def posterior():
     with (HERE/"genealogy_calibration.csv").open() as stream:
         rows = [r for r in csv.DictReader(stream) if r["scenario"] == "base" and
@@ -82,4 +107,5 @@ def posterior():
 
 if __name__ == "__main__":
     mirror()
+    window()
     posterior()

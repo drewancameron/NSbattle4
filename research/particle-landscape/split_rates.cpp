@@ -8,15 +8,20 @@
 #include <queue>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 using Counts = std::array<long long,4>;
 
-void sample(int n, bool mirror, int reps) {
-    const int seed = (mirror ? 912000 : 871000) + n;
+void sample(int n, bool mirror, int reps, bool window) {
+    const int seed = (window ? 1361000 : mirror ? 912000 : 871000) + n;
     std::mt19937_64 rng(seed);
     auto pick = [&](int size) { return std::uniform_int_distribution<int>(0, size-1)(rng); };
-    const std::array<double,3> levels = {.4, .625, std::log(2.)};
+    std::vector<double> levels;
+    if (window) {
+        for (double x : {4., 3., 2., 1.5, 1., .75, .5, .25, 0.})
+            levels.push_back(std::log(2.) - x/std::sqrt(n));
+    } else levels = {.4, .625, std::log(2.)};
     int k = int(n * levels.back());
     std::vector<double> rank(n);
     std::vector<int> victim(k), parent(k), ties, descendants(n), families(n), forward(n);
@@ -31,8 +36,8 @@ void sample(int n, bool mirror, int reps) {
         std::priority_queue<Entry> heap(initial.begin(), initial.end());
         ties.clear();
         double worst = 0;
-        int j = 0;
-        for (int level=0; level<3; ++level) {
+        int j = 0, post = 0;
+        for (size_t level=0; level<levels.size(); ++level) {
             std::array<int,5> grid;
             for (int b=0; b<=4; ++b) grid[b] = int(n*levels[level]*b/4);
             for (; j<grid[4]; ++j) {
@@ -44,6 +49,10 @@ void sample(int n, bool mirror, int reps) {
                         heap.pop();
                     }
                 }
+                // Count transitions whose PRE-event maximum is strictly below 1/2.
+                // At completed index k this counts (k - first clearance)_+.
+                if (worst < .5) ++post;
+                else if (post) throw std::logic_error("maximum increased after clearance");
                 int i = pick(int(ties.size()));
                 int v = victim[j] = ties[i];
                 ties[i] = ties.back();
@@ -80,16 +89,26 @@ void sample(int n, bool mirror, int reps) {
             std::cout << (mirror ? "mirror" : "copy") << ',' << n << ',' << seed << ','
                       << rep << ',' << level;
             for (auto c:bins) std::cout << ',' << c;
-            std::cout << ',' << total << '\n';
+            std::cout << ',' << total;
+            if (window) std::cout << ',' << grid[4] << ',' << post;
+            std::cout << '\n';
         }
     }
 }
 int main(int argc, char** argv) {
-    int reps = argc==2 ? std::stoi(argv[1]) : 10000;
-    if (argc>2 || reps<2) throw std::invalid_argument("expected replicate count >= 2");
-    std::cout << "model,N,seed,rep,level,q1,q2,q3,q4,total\n";
+    const bool holdout = argc>=2 && std::string(argv[1])=="--holdout";
+    const bool window = holdout || (argc>=2 && std::string(argv[1])=="--window");
+    if (argc>2+window) throw std::invalid_argument("usage: [--window|--holdout] [replicates]");
+    int reps = argc==2+window ? std::stoi(argv[1+window]) : (window && !holdout ? 20000 : 10000);
+    if (reps<2) throw std::invalid_argument("expected replicate count >= 2");
+    std::cout << "model,N,seed,rep,level,q1,q2,q3,q4,total" << (window ? ",k,post\n" : "\n");
+    if (holdout) {
+        sample(65536,true,reps,true);
+        return 0;
+    }
     for (int n:{64,256,1024,4096,16384}) for (bool mirror:{false,true}) {
-        sample(n,mirror,reps);
+        if (window && (!mirror || n==64)) continue;
+        sample(n,mirror,reps,window);
         std::cerr << n << (mirror ? " mirror" : " copy") << " done\n";
     }
 }

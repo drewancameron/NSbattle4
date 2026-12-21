@@ -222,5 +222,17 @@ roots = [
   "ParticleG4Recursion", "ParticleG4Pairs", "ParticleG4Zero", "ParticleG4Terminal",
   "ParticleG4Upgrade", "ParticleG4Uniform", "ParticleG4Unit", "ParticleG4",
   "ParticleG4Profile", "ParticleG4Different", "ParticleG4DifferentLimit", "ParticleG4DifferentHit",
-  "ParticleG4DifferentGaussian", "ParticleG4Shape", "ParticleOccupancy", "ParticleExtensions"
+  "ParticleG4DifferentGaussian", "ParticleG4Shape", "ParticleOccupancy",
+  "ParticleE2Base", "ParticleE2Volume", "ParticleE2Acceptance", "ParticleE2Equation",
+  "ParticleE2Comparison", "ParticleE2Peak", "ParticleE2Integral", "ParticleE2Population",
+  "ParticleE2Variance", "ParticleE2Bounds", "ParticleE2Benchmarks", "ParticleE2", "ParticleMirrorIntegral", "ParticleMirrorRight",
+  "ParticleScaleKernel", "ParticleScaleBalls", "ParticleScaleGeometry", "ParticleScaleNormal",
+  "ParticleScaleMinorization", "ParticleScaleRejection", "ParticleScaleConvolution",
+  "ParticleScaleAccepted", "ParticleScaleEnergy", "ParticleScalePowers", "ParticleScaleCovariance",
+  "ParticleScaleResponse", "ParticleScaleSchedule", "ParticleScaleEquation", "ParticleScaleMean",
+  "ParticleScaleVariance", "ParticleScaleComparison", "ParticleScaleGrowth", "ParticleScaleLower",
+  "ParticleScaleBand", "ParticleScale", "ParticleScaleAttempts",
+  "ParticleAdaptiveRows", "ParticleAdaptiveBirth", "ParticleAdaptiveGaussian", "ParticleAdaptiveClip",
+  "ParticleAdaptiveFit", "ParticleAdaptiveOracle", "ParticleAdaptiveScale", "ParticleAdaptiveCancellation",
+  "ParticleAdaptive", "ParticleExtensions"
 ]
