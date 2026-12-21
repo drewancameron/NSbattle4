@@ -213,5 +213,14 @@ roots = [
   "ParticleG3Limit", "ParticleG3Gaussian", "ParticleG3Covariance", "ParticleG3Read",
   "ParticleG3Ordinary", "ParticleG3Hit", "ParticleG3Reports", "ParticleG3Inference", "ParticleG3Log",
   "ParticleG3Stopped", "ParticleG3Completed", "ParticleG3Evidence",
-  "ParticleG3PosteriorScore", "ParticleG3Posterior", "ParticleExtensions"
+  "ParticleG3PosteriorScore", "ParticleG3Posterior",
+  "ParticleG1Rate", "ParticleFounderConcentration", "ParticleG3Concentration", "ParticleG3Audit",
+  "ParticleG4Reset", "ParticleG4Count", "ParticleG4Moments", "ParticleG4SeedMoment",
+  "ParticleG4Cross", "ParticleG4Record", "ParticleG4Incidence", "ParticleG4Weighted",
+  "ParticleG4Error", "ParticleG4Drift", "ParticleG4Trim", "ParticleG4Score",
+  "ParticleG4Endpoint", "ParticleG4Target", "ParticleG4Diagonal", "ParticleG4Product",
+  "ParticleG4Recursion", "ParticleG4Pairs", "ParticleG4Zero", "ParticleG4Terminal",
+  "ParticleG4Upgrade", "ParticleG4Uniform", "ParticleG4Unit", "ParticleG4",
+  "ParticleG4Profile", "ParticleG4Different", "ParticleG4DifferentLimit", "ParticleG4DifferentHit",
+  "ParticleG4DifferentGaussian", "ParticleG4Shape", "ParticleOccupancy", "ParticleExtensions"
 ]

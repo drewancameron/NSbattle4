@@ -76,13 +76,18 @@ private theorem count_grid_error (n : ℕ) (ω : Noise M.toSamplerData n)
 
 /-- A common L¹ rate for a weighted discrepancy, uniform in the deterministic
 time. Bound the weights, the individual errors and the aggregate discrepancy. -/
-theorem family_weighted_rate (hrev : S.Reversible) {H B : ℝ} (hH : 0 ≤ H) (hB : 0 ≤ B) :
-    ∃ R : ℝ, 0 ≤ R ∧ ∀ n (s : ℝ), s ∈ Icc 0 H →
+theorem weighted_rate_of_moment (hrev : S.Reversible) {H B : ℝ} (hH : 0 ≤ H) (hB : 0 ≤ B) :
+    ∃ R : ℝ, 0 ≤ R ∧ ∀ n (D : Label n → Noise M.toSamplerData n → ℝ),
+      (∀ a ω, 0 ≤ D a ω) →
+      Integrable (fun ω => (∑ a, D a ω ^ 3) / population n) (runLaw M.toSamplerData n) →
+      (∫ ω, (∑ a, D a ω ^ 3) / population n ∂runLaw M.toSamplerData n) ≤
+        Real.exp (2*H*(2^(3:ℕ)-1)) →
+      ∀ (s : ℝ), s ∈ Icc 0 H →
       ∀ X : Noise M.toSamplerData n → ℝ, Measurable X →
       (∀ ω, ∃ W E : Label n → ℝ,
         X ω = (∑ a, W a * E a) / population n ∧
-        (∀ a, |W a| ≤ B * familyRecordCount S n (completed n H) a ω) ∧
-        (∀ a, |E a| ≤ 3 * B * familyRecordCount S n (completed n H) a ω) ∧
+        (∀ a, |W a| ≤ B * D a ω) ∧
+        (∀ a, |E a| ≤ 3 * B * D a ω) ∧
         (∑ a, |E a|) / population n ≤ B * (|1 - S.recordMean n ω (completed n s)
           (cutTest M (r s) (fun _ => 1))| + 2/population n)) →
       Integrable X (runLaw M.toSamplerData n) ∧
@@ -91,13 +96,13 @@ theorem family_weighted_rate (hrev : S.Reversible) {H B : ℝ} (hH : 0 ≤ H) (h
   let A := Real.exp (2*H*(2^(3:ℕ)-1))
   have hA : 0 < A := Real.exp_pos _
   refine ⟨B^2*(K+3)+3*B^2*A,by positivity,?_⟩
-  intro n s hs X hX hx
+  intro n D hDpos hI hM s hs X hX hx
   let μ := runLaw M.toSamplerData n
   let N := population n
   let T := Real.sqrt (Real.sqrt N)
   let g := cutTest M (r s) (fun _ => 1)
   let Z := supError H (fun ω u => S.centeredRecord n ω u g)
-  let L := familyEnvelope S H 3 n
+  let L := fun ω => (∑ a, D a ω ^ 3) / population n
   have hN : 0 < N := by unfold N population; positivity
   have hT : 0 < T := by unfold T; positivity
   have hT2 : T^2 = Real.sqrt N := Real.sq_sqrt (Real.sqrt_nonneg _)
@@ -109,7 +114,7 @@ theorem family_weighted_rate (hrev : S.Reversible) {H B : ℝ} (hH : 0 ≤ H) (h
     rw [← lpNorm_one_eq_integral_norm hm.aestronglyMeasurable]
     simpa using hl
   obtain ⟨hL,hL'⟩ : Integrable L μ ∧ (∫ ω, L ω ∂μ) ≤ A :=
-    familyRecordCount_average_moments S hH 3 n
+    ⟨hI,hM⟩
   let Y := fun ω => (B^2/T)*(‖Z ω‖+3) + (3*B^2/T)*L ω
   have hi₁ : Integrable (fun ω => B^2/T * (‖Z ω‖+3)) μ :=
     (hi.add (integrable_const (3:ℝ))).const_mul (B^2/T)
@@ -117,11 +122,9 @@ theorem family_weighted_rate (hrev : S.Reversible) {H B : ℝ} (hH : 0 ≤ H) (h
   have hY : Integrable Y μ := hi₁.add hi₂
   have hbound (ω) : |X ω| ≤ Y ω := by
     obtain ⟨W,E,he,hw,hE,hd⟩ := hx ω
-    let D a := familyRecordCount S n (completed n H) a ω
-    have hD (a) : 0 ≤ D a := zero_le_one.trans (familyRecordCount_bounds S n _ a ω).1
     rw [he,abs_div,abs_of_pos hN]
     apply (div_le_div_of_nonneg_right ((Finset.abs_sum_le_sum_abs ..).trans
-      (Finset.sum_le_sum fun a _ => weighted_small_large hB (hD a) hT (hw a) (hE a))) hN.le).trans
+      (Finset.sum_le_sum fun a _ => weighted_small_large hB (hDpos a ω) hT (hw a) (hE a))) hN.le).trans
     rw [Finset.sum_add_distrib,← Finset.mul_sum,← Finset.mul_sum,add_div,mul_div_assoc,mul_div_assoc]
     apply add_le_add _ le_rfl
     apply (mul_le_mul_of_nonneg_left (hd.trans
@@ -137,5 +140,23 @@ theorem family_weighted_rate (hrev : S.Reversible) {H B : ℝ} (hH : 0 ≤ H) (h
   exact (add_le_add (mul_le_mul_of_nonneg_left (add_le_add hz le_rfl) (by positivity : 0 ≤ B^2/T))
     (mul_le_mul_of_nonneg_left hL' (by positivity : 0 ≤ 3*B^2/T))).trans_eq
       (by unfold T N; ring)
+
+theorem family_weighted_rate (hrev : S.Reversible) {H B : ℝ} (hH : 0 ≤ H) (hB : 0 ≤ B) :
+    ∃ R : ℝ, 0 ≤ R ∧ ∀ n (s : ℝ), s ∈ Icc 0 H →
+      ∀ X : Noise M.toSamplerData n → ℝ, Measurable X →
+      (∀ ω, ∃ W E : Label n → ℝ,
+        X ω = (∑ a, W a * E a) / population n ∧
+        (∀ a, |W a| ≤ B * familyRecordCount S n (completed n H) a ω) ∧
+        (∀ a, |E a| ≤ 3 * B * familyRecordCount S n (completed n H) a ω) ∧
+        (∑ a, |E a|) / population n ≤ B * (|1 - S.recordMean n ω (completed n s)
+          (cutTest M (r s) (fun _ => 1))| + 2/population n)) →
+      Integrable X (runLaw M.toSamplerData n) ∧
+      (∫ ω, |X ω| ∂runLaw M.toSamplerData n) ≤ R/Real.sqrt (Real.sqrt (population n)) := by
+  obtain ⟨R,hR,hr⟩ := weighted_rate_of_moment S hrev hH hB
+  refine ⟨R,hR,?_⟩
+  intro n
+  obtain ⟨hi,hm⟩ := familyRecordCount_average_moments S hH 3 n
+  exact hr n (familyRecordCount S n (completed n H))
+    (fun a ω => zero_le_one.trans (familyRecordCount_bounds S n _ a ω).1) hi hm
 
 end ParticleReview

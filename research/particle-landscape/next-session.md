@@ -4,6 +4,10 @@
 
 **Import `ParticleExtensions` and open `ParticleReview`.** Lean now proves [all three original propositions](../../ParticleReports.lean). Use [`hitComparison`](../../ParticleHitComparison.lean), [`totalComparison`](../../ParticleTotal.lean) and [`clockFitConsistency`](../../ParticleFamilyLimit.lean). [`genealogicalCovariance`](../../ParticleGenealogy.lean) gives the full two-time estimate for bounded Borel marks. [`genealogicalInference`](../../ParticleGenealogicalInference.lean) estimates the threshold covariance on the same run and gives standard-normal pivots. For a positive semidefinite matrix covering both thresholds and totals, use [`jointGenealogicalInference`](../../ParticleG3Inference.lean).
 
+**Restart prompt**
+
+> Continue with [E2](#next-goals). Import `ParticleExtensions` and open `ParticleReview`. Use parallel Astra proof writers on separate modules and independent Claude Opus 5.5 reviews of compiled results. For the original fixed Gaussian proposal split off the all-rejection part of the kernel, bound paths whose last acceptance lands in the terminal set, and control the resulting backward response error. Take the population limit first. Follow the proof plan and update this handoff.
+
 ## What is proved
 
 On the original smooth model fix a finite ordered schedule of prior-reversible Borel proposals, a horizon $H\ge0$ and any finite list of [reports](../../ParticleJoint.lean). Each mark is bounded Borel. Entries can repeat and the covariance can be singular. The [public example](CheckExtensions.lean) builds all four threshold coordinates, a total and a record at $H$, and a repeated probability.
@@ -51,25 +55,52 @@ Taking $f=g=1$ and $t=u$ gives `familyGramLLN S hrev`. The [clock fit](../../Par
 
 The [total decrement](../../ParticleG3Decrement.lean) includes a subtraction at the parent. [`totalDecrement_linear`](../../ParticleG3Drift.lean) allows any weight measurable after the fresh order but before the seed, bounded by a constant times the historical family size. [The two-slot recursion](../../ParticleG3Recursion.lean) uses the other auxiliary path after its predictable decrement. Terminal observations can then be substituted [inside the product](../../ParticleG3Pair.lean). This order keeps the fitted terminal mean out of the conditioning step.
 
-## Next questions
+## G4 and the finite-row checks
 
-A natural next proof is [G4](pairs.md), the covariance attributed to ancestry after a specified reset time. The population at reset is already dependent. Check which terms survive the new initial condition before trying to reuse the two-time recursion. The [tagged branching comparison](branching.md) remains independent.
+[`splitTimeGenealogy_integral`](../../ParticleG4.lean) fixes $t\ge0$ and two signed bounded Borel marks. Give each slot in the actual live cloud a unique label after $b=\lfloor Nl\rfloor$ events. Let births inherit the seed label for events $b<j\le\lfloor Nt\rfloor$. At the terminal time, sum the ordered distinct related pairs with weight $1/(N-1)$. The expected squared supremum of the error from the integral of both ordered split products tends to zero, with the supremum over $0\le l\le t$ **inside** the expectation. [The proof](pairs.md#proof-in-lean) uses the dependent live cloud, a shorter historical record and the full record's count bound. The result includes $l=0$ and the exact zero at $l=t$.
 
-For G3, convergence of the stopped fit in probability does not supply stopped fit moment limits or relative consistency for the actual posterior row variance. For numerical work, [the saved run](../../numerical/evidence.py) still needs the seed label. Check a sparse implementation against [the dense pilot](pilot.cpp) before drawing timing or coverage conclusions.
+| Result | Interpretation |
+|---|---|
+| [`splitProfile_uniform`](../../ParticleG4Profile.lean) and [`splitProfileLimit_survival`](../../ParticleG4Shape.lean) | With unit marks and $t>0$ divide by the observed full-interval count. Its scaled limit is $t+K_t(1,1)$. The probability of a zero denominator tends to zero. The limiting survival curve is continuous, antitone and runs from one to zero. |
+| [Different founders](pairs.md#what-survives-after-conditioning-on-different-families) | Condition across the row and the uniform pair. The scaled covariance vanishes at capped strict clearance for bounded Borel marks. At deterministic time it is the live-mean covariance limit, when this exists, less the centred cut covariance. At positive deterministic times [the Gaussian correction](../../ParticleG4DifferentGaussian.lean) has rank at most two on base marks. |
+| [G1 mean substitution](../../ParticleG1Rate.lean) | Uniform row $L^2$ error at most $C/\sqrt N$ on both times for a given pair of bounded Borel marks. The constant works for all pairs with the same envelopes. |
+| [Founder concentration](../../ParticleG3Concentration.lean) | For a fixed contrast of capped threshold reports and completed totals with positive limiting variance, the probability of zero fit tends to zero and the sum of squared variance shares is $O_p(1/N)$. |
+| [Parent audit](../../ParticleG3Audit.lean) | Use scores in $[0,1]$ and bets in $[-1,1]$ chosen after the order and before the seed. Under the uniform parent law the probability that a fixed mixture ever reaches $a>0$ is at most $1/a$. |
+| [M1](../../ParticleOccupancy.lean) | If the limiting live mass of a fixed Borel region stays above a constant $c>0$, the probability of falling to $b<c$ at any completed index through $\lfloor NH\rfloor$ is $O(N^{-p/2})$ for each positive integer $p$. This includes extinction and gives no uniformity for shrinking $c$. |
 
-## Separate extensions
+[The simulator](../../numerical/evidence.py) records the actual parent slot on every birth and the number of accepted moves. [Sparse G3 replay](../../numerical/genealogy.py) agrees with a dense reference. [The paired calibration](../../numerical/GENEALOGY_RESULTS.md) covers 6,000 earlier Gaussian trajectories at both endpoints, 3,000 additional control and stress runs, and a separate 8,000-run G0 error decomposition with partial seed overlap. The dominant-founder warning missed 183 of 194 held-out strict signed-contrast misses. The parent test had power against its matching alternative and could miss a different bias. Keep the unconditional coverage results. Stopped fit moment limits and relative consistency for the actual stopped posterior variance are still open.
 
-[A2–A3](thresholds.md) and [T2](totals.md) include path, native target and uncapped questions beyond the joint law above. A schedule can miss forever. The [full scheduled physical companions](../../RefreshConclusion.lean) remain open. For rare thresholds, [E2](efficiency.md) still needs a bound on the contribution from accepted moves.
+## Next goals
+
+**3. [E2, exact rare-threshold coefficient](efficiency.md#e2-the-exact-rare-threshold-coefficient-for-fixed-gaussian-moves).** Start from the checkout containing [G4](../../ParticleG4.lean) and [the G3 calibration](../../numerical/GENEALOGY_RESULTS.md). Confirm that `ParticleExtensions` exports `ParticleReview.splitTimeGenealogy_integral`. Keep the Gaussian covariance and $T\ge1$ fixed. After $N\to\infty$ at each fixed $b$, seek the limit of $e^{-b}V(b)$ as $b\to\infty$. Start three independent modules.
+
+1. Split off the all-rejection path using [the atom formula](../../CopyMultiplicity.lean). Show the rest is a positive subkernel. Bound the chance of a last acceptance in $A_b$ by the sum of $T$ proposal bounds from arbitrary intermediate states using [the spatial envelope](../../SpatialEnvelope.lean).
+2. Solve the holding-only equation and propagate the accepted-path forcing through the ordered series. Aim for $0\le w_s-u_s\le CT(b-s)e^{-s}$. Use the constrained-mean identity to pass to second moments.
+3. Prove acceptance continuity at the peak, the integrable tail bound and the limit under the contracting terminal law. Keep both the time-zero variance and the integrated variance. Check the coefficient against copying and a one-attempt prior redraw before attempting the Gaussian quadrature.
+
+**Further numerical work.** [The mirror check](rates-and-diagnostics.md#held-out-mirror-check) supports a leading $N^{-1/2}$ correction at $\log 2$ on a held-out population of 16,384. At $0.4$ the grid-adjusted data favour $1/N$ and at $0.625$ neither simple power fits well. Test $t=\log 2-x/\sqrt N$ and retain all within-run bin covariances. The full G1, G3 and G4 rates remain open. [F1](branching.md) is an optional independent comparison.
+
+### Later priorities
+
+| Order | Goal | First step or limitation |
+|---|---|---|
+| 4 | [Live adaptation](adaptation.md) | Start with deterministic covariance scaling like $e^{-2s/d}I$, then compare the survivor-fitted proposal with its deterministic limit. Establish when clock variance grows logarithmically in inverse mass. |
+| 5 | [Counterexamples](splitting.md) | Verify the below-Poisson reflection calculation and the $N=2$ prior-redraw survival bias. |
+| 6 | [A2–A3](thresholds.md), [T2](totals.md), [scheduled companions](../../RefreshConclusion.lean#L55) | Complete path limits, native covariance, live, mass and clock comparisons, and stopping. Uncapped threshold times require care because a pure-copy schedule can miss forever. |
+| 7 | [Batched deaths](splitting.md#c-a-batch-theorem-and-the-clock-to-use) | Start with two victims and a frozen survivor pool. Check the batch clock and centring. |
+| 8 | [Plateaus, mode loss and shrinking tolerances](boundaries.md) | Specify persistent ranks for plateaus. Treat shrinking masses and growing horizons separately from fixed-region occupancy. |
+| 9 | [Moderate deviations](../../PARTICLE_SYSTEMS_LITERATURE_REVIEW.md#tail-probabilities-beyond-the-central-limit-theorem) | Begin at a fixed interior level. Fixed moments alone do not control errors on the proposed exponential scale. |
 
 ## Recheck from the project root
 
-On 21 December the default build passed all 4,619 jobs. The source check verified 706 public declarations through `ParticleExtensions`. The environment audit covered 8,852 declarations across 588 local modules, including 1,449 from 114 particle modules. Both checks found only `propext`, `Classical.choice` and `Quot.sound`.
+On 21 December the default build passed 4,654 jobs. The source check verified 900 public declarations through `ParticleExtensions`. The environment audit covered 9,238 declarations across 623 local modules, including 1,835 from 149 particle modules. Both checks found only `propext`, `Classical.choice` and `Quot.sound`. Three parallel Astra writers and 33 independent Claude Opus 5.5 proof readings contributed to this stage. All 22 Python tests passed. [Gaussian reproduction](../../numerical/GENEALOGY_RESULTS.md#reproduction) · [Split counts and regressions](rates-and-diagnostics.md#held-out-mirror-check)
 
-The source inventory uses Python 3.11 or later. The two Lean checks can also be run individually.
+The source inventory uses Python 3.11 or later. The two Lean checks can also be run individually. The numerical tests use NumPy and SciPy.
 
 ~~~sh
 lake build
 lake env lean research/particle-landscape/CheckExtensions.lean
 python3 research/particle-landscape/check_exports.py
 lake env lean research/particle-landscape/AuditExtensions.lean
+python3 -m unittest discover -s numerical
 ~~~

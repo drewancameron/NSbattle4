@@ -87,7 +87,10 @@ def fixture(name):
 
 @dataclass
 class Run:
-    """The victim label and birth reconstruct each deleted site and live cloud."""
+    """Slot labels refer to the cloud just before each deletion and birth.
+
+    Older records have no seed log. They remain usable for anchor replay.
+    """
 
     model: GaussianModel
     attempts: int
@@ -96,6 +99,8 @@ class Run:
     births: np.ndarray
     delta: float | None = None
     stop_index: int | None = None
+    parents: np.ndarray | None = None
+    accepted: np.ndarray | None = None
 
     def __post_init__(self):
         n = len(self.initial)
@@ -111,6 +116,18 @@ class Run:
             raise ValueError("victim outside the live cloud")
         self.victims = np.array(victims, dtype=np.intp, copy=True)
         self.victims.setflags(write=False)
+        for name, upper in (("parents", n-1), ("accepted", self.attempts)):
+            if getattr(self, name) is None:
+                continue
+            labels = np.asarray(getattr(self, name))
+            if labels.shape != (k,) or (k and (labels.dtype.kind not in "iu"
+                                               or labels.min() < 0 or labels.max() > upper)):
+                raise ValueError(f"invalid per-event {name}")
+            labels = np.array(labels, dtype=np.intp, copy=True)
+            labels.setflags(write=False)
+            setattr(self, name, labels)
+        if self.parents is not None and np.any(self.parents == self.victims):
+            raise ValueError("a parent must be a surviving label")
         if self.delta is not None and not (math.isfinite(self.delta) and self.delta > 0):
             raise ValueError("delta must be finite and positive")
         if self.stop_index is not None:
@@ -119,6 +136,9 @@ class Run:
 
     def save(self, path):
         params = {key: getattr(self.model, key) for key in self.model.parameters}
+        for key in ("parents", "accepted"):
+            if getattr(self, key) is not None:
+                params[key] = getattr(self, key)
         with Path(path).open("wb") as stream:
             np.savez_compressed(stream, **params, attempts=self.attempts, initial=self.initial,
                                 victims=self.victims, births=self.births,
@@ -131,7 +151,8 @@ class Run:
             model = GaussianModel(**{key: data[key] for key in GaussianModel.parameters})
             delta, stop = float(data["delta"]), int(data["stop_index"])
             return cls(model, int(data["attempts"]), data["initial"], data["victims"], data["births"],
-                       None if math.isnan(delta) else delta, None if stop == -1 else stop)
+                       None if math.isnan(delta) else delta, None if stop == -1 else stop,
+                       data.get("parents"), data.get("accepted"))
 
 
 def _event_weight(n, j):
@@ -144,8 +165,8 @@ def _check_initial_likelihoods(values):
         raise FloatingPointError("initial likelihoods are nonfinite or all underflow to zero")
 
 
-def simulate(model, N, T, rng, *, fixed_k=0, delta=None):
-    """Simulate through both requested endpoints. Test the strict hit after replacement."""
+def simulate(model, N, T, rng, *, fixed_k=0, delta=None, _stress_parent=None):
+    """Test the strict hit after replacement. The private hook is for biased-draw tests."""
     n = _natural(N, 2, "population")
     attempts = _natural(T, 1, "attempts")
     fixed_k = _natural(fixed_k, 0, "fixed_k")
@@ -159,7 +180,7 @@ def simulate(model, N, T, rng, *, fixed_k=0, delta=None):
     likelihood = np.array([model.likelihood_value(x) for x in initial])
     _check_initial_likelihoods(likelihood)
     dead = 0.0
-    victims, births = [], []
+    victims, parents, births, accepted = [], [], [], []
     stop = None
     while len(victims) < fixed_k or (delta is not None and stop is None):
         j = len(victims) + 1
@@ -170,10 +191,16 @@ def simulate(model, N, T, rng, *, fixed_k=0, delta=None):
         victim = int(tied[rng.integers(len(tied))])
         seed = int(rng.integers(n - 1))
         seed += seed >= victim
+        if _stress_parent is not None:
+            seed = _stress_parent(victim, seed, rng, potential)
+            if seed == victim or not 0 <= seed < n:
+                raise ValueError("invalid stress parent")
+        parents.append(seed)
         state = cloud[seed]
         energy, logp = potential[seed], log_prior[seed]
         increments = rng.standard_normal((attempts, model.d)) @ model.proposal_chol.T
         uniforms = rng.random(attempts)
+        moves = 0
         for increment, u in zip(increments, uniforms):
             candidate = state + increment
             new_energy = model.potential(candidate)
@@ -181,6 +208,8 @@ def simulate(model, N, T, rng, *, fixed_k=0, delta=None):
                 new_logp = model.log_prior(candidate)
                 if u == 0 or math.log(u) < new_logp - logp:
                     state, energy, logp = candidate, new_energy, new_logp
+                    moves += 1
+        accepted.append(moves)
         old_value, new_value = likelihood[victim], model.likelihood_value(state)
         victims.append(victim)
         births.append(state.copy())
@@ -196,7 +225,8 @@ def simulate(model, N, T, rng, *, fixed_k=0, delta=None):
             if remainder < threshold:
                 stop = j
     return Run(model, attempts, initial, np.array(victims, dtype=np.intp),
-               np.asarray(births).reshape(-1, model.d), delta, stop)
+               np.asarray(births).reshape(-1, model.d), delta, stop,
+               np.array(parents, dtype=np.intp), np.array(accepted, dtype=np.intp))
 
 
 @dataclass(frozen=True)

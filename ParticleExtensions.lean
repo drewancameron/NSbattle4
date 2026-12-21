@@ -11,6 +11,12 @@ public import ParticleG3Ordinary
 public import ParticleG3Log
 public import ParticleG3Evidence
 public import ParticleG3Posterior
+public import ParticleG1Rate
+public import ParticleG3Concentration
+public import ParticleG3Audit
+public import ParticleG4Shape
+public import ParticleG4DifferentGaussian
+public import ParticleOccupancy
 
 /-! # Joint limit for strict thresholds, records and completed marked totals
 
@@ -37,4 +43,16 @@ allows any mixture of the four capped threshold reports and completed totals.
 `ParticleReview.g3ReportCov_fromLog` computes this fit from the recorded arrays.
 For the original Gaussian walk, the evidence and posterior fits also apply
 at the uncapped first strict stop for every positive tolerance.
+
+`ParticleReview.splitTimeGenealogy` fixes the terminal time and varies the
+ancestry reset over the full interval inside the row L² norm. For unit
+weights `splitProfile_uniform` also normalizes by the observed pair total.
+`differentCov_hit` gives first-order cancellation for distinct families at
+capped strict clearance. At positive deterministic times the Gaussian
+walk gives a shell correction of rank at most two.
+
+`occupancy_empty_bound` controls fixed regions of positive limiting mass.
+`familyMeanSubstitution_rate` isolates the G1 observed-mean correction.
+`g3FounderConcentration_rate` and
+`SeedAudit.mixture_ever_cross` address two separate single-run diagnostics.
 -/

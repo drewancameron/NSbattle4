@@ -151,3 +151,25 @@ example {p n : ℕ} (rows : Fin p → G3LogRow n) : (g3CovFromLog rows).PosSemid
   g3CovFromLog_posSemidef rows
 
 #check ParticleReview.g3ReportCov_fromLog
+
+-- Fix the terminal time and take the supremum over reset times before integration.
+example (hrev : S.Reversible) {t C D : ℝ} (ht : 0 ≤ t)
+    {f g : Point d → ℝ} (hf : Measurable f) (hg : Measurable g)
+    (bf : ∀ x, |f x| ≤ C) (bg : ∀ x, |g x| ≤ D) :
+    UniformRowL2 M t (fun n ω l => splitPairs S n ω l t f g - splitIntegral S l t f g) :=
+  splitTimeGenealogy S hrev ht hf hg bf bg
+
+example (hrev : S.Reversible) {t : ℝ} (ht : 0 < t) :
+    UniformRowL2 M t (fun n ω l => splitProfile S n ω l t - splitProfileLimit S l t) :=
+  splitProfile_uniform S hrev ht
+
+#check ParticleReview.differentCov_hit
+#check ParticleReview.differentCov_gaussian
+#check ParticleReview.familyMeanSubstitution_rate
+#check ParticleReview.g3FounderConcentration_rate
+#check ParticleReview.SeedAudit.mixture_ever_cross
+#check ParticleReview.occupancy_empty_bound
+#print axioms ParticleReview.splitTimeGenealogy_integral
+#print axioms ParticleReview.differentCov_gaussian
+#print axioms ParticleReview.SeedAudit.mixture_ever_cross
+#check ParticleReview.splitProfileLimit_survival

@@ -31,6 +31,10 @@ def public_names():
 def main():
     names = list(public_names())
     required = {f"ParticleReview.{name}" for name in (
+        "splitTimeGenealogy", "splitTimeGenealogy_integral", "splitProfile_uniform",
+        "splitProfileLimit_survival", "splitPairs_zero_rowL2", "splitPairs_no_pair", "differentCov_fixed", "differentCov_hit",
+        "differentCov_gaussian", "shellCorrection_rank", "familyMeanSubstitution_rate",
+        "g3FounderConcentration_rate", "SeedAudit.mixture_ever_cross", "occupancy_empty_bound",
         "jointCLT", "familyGramLLN", "clockFitConsistency", "genealogicalCovariance",
         "genealogicalInference", "fittedThresholdCov_matrix", "fittedThresholdPivot_standardNormal",
         "fittedThresholdCov_fromLog", "likelihoodCovFit_matrix",
