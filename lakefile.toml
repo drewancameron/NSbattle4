@@ -1,6 +1,6 @@
 name = "NestedSamplingCLT"
 version = "0.1.0"
-defaultTargets = ["Challenge", "Solution", "ConditionalBirth", "CutoffLaws", "MassGeometry", "ParticleDynamics", "Evidence", "Fluctuations", "ObservationScale", "JointReduction", "EvidenceInference", "PosteriorInference"]
+defaultTargets = ["Challenge", "Solution", "ConditionalBirth", "CutoffLaws", "MassGeometry", "ParticleDynamics", "Evidence", "Fluctuations", "ObservationScale", "JointReduction", "EvidenceInference", "PosteriorInference", "KernelExtension", "ParticleExtensions"]
 
 [[require]]
 name = "mathlib"
@@ -82,7 +82,7 @@ roots = [
   "WordBracketEntropy", "SourceRemainder", "SourceChainConstants", "SourceChaining", "WordOrbit",
   "WordSourceChaining", "WordInnovationMaximum", "WordOrbitDrift", "OrbitDepthClosure",
   "WordRecordMoment", "RecordCoordinateMoment", "CutoffFluctuationMoment", "DriftCoordinateMoment",
-  "HistoricalHigherMoments", "SourceHigherMoments", "HigherAtomMoments",
+  "HistoricalHigherMoments", "HistoricalBinBound", "SourceHigherMoments", "HigherAtomMoments",
   "LocalizedChainRates", "LocalizedSourceChain", "SourceRateLimits", "HigherWordSourceMoments",
   "HigherWordRecordMoments", "HigherCutoffMoments", "HigherCoordinateMoments",
   "WordDifferenceClass", "WordDifferenceDetermination", "WordDifferenceSource",
@@ -140,4 +140,78 @@ roots = [
   "ComparisonSimplex", "SimplexL2", "RecordComparisonBounds", "RecordGaussianTransfer",
   "RecordComparisonRegular", "RecordComparisonIteration", "RecordComparisonLimit", "IntegratedResidualLimit", "ResidualDomination",
   "GeneratorWordClosure", "ResidualTimeIntegral", "LocalRecordComparison"
+]
+
+[[lean_lib]]
+name = "KernelExtension"
+roots = [
+  "RefreshOperator", "RefreshRegularity", "RefreshBalance", "HistoricalEndpoint",
+  "RefreshEnvelope", "RefreshCutoff", "RefreshGaussian", "RefreshGaussianBalance", "RefreshPrediction",
+  "RefreshSchedule", "RefreshDraw", "RefreshWalk", "RefreshRows", "RefreshRecords",
+  "RefreshBirth", "RefreshBirthKernel", "RefreshDomination", "RefreshConcentration",
+  "RefreshGaussianRows", "RefreshEvidence", "RefreshBackward", "RefreshBackwardGaussian",
+  "RefreshBackwardRegularity", "RefreshXiCovariance", "RefreshTests", "RefreshProjection",
+  "RefreshCovarianceRegularity", "RefreshObservations", "RefreshConclusion", "RefreshGaussianCLT",
+  "RefreshPriorRedraw", "RefreshRandomWalk", "RefreshRandomWalkBalance", "RefreshBox",
+  "RefreshHigherMoments", "RefreshBinBound", "RefreshPredictionDrift", "RefreshFluidCutoff",
+  "RefreshRank", "RefreshPhysicalDrift", "RefreshInnovation", "RefreshBracket", "RefreshRecursion",
+  "RefreshApplications", "RefreshApproximation", "RefreshOrbit", "RefreshOrbitDrift",
+  "RefreshOrbitMoment", "RefreshOrbitSpan", "RefreshDrift", "RefreshDriftBound", "RefreshGaussianSource",
+  "RefreshSourceVariance", "RefreshSourceBernstein", "RefreshSourceConcentration", "RefreshSourceHigherMoments",
+  "RefreshLocalizedRemainder", "RefreshLocalizedSource", "RefreshWordContraction", "RefreshDifferenceClass",
+  "RefreshDifferenceDetermination", "RefreshBackwardTime", "RefreshFiniteBirth",
+  "RefreshWordBrackets", "RefreshSourceBound", "RefreshDrivingVector",
+  "RefreshCutoffMoments", "RefreshGridExpansion", "RefreshCenteredError", "RefreshCutResidual",
+  "RefreshDifferenceSource", "RefreshDifferenceRecord", "RefreshCenteredDrift", "RefreshDifferenceModulus",
+  "RefreshAdaptiveRadius",
+  "RefreshNoiseMoment", "RefreshBackwardEquation", "RefreshNoiseEquation", "RefreshAdaptiveModulus",
+  "RefreshResidualTime", "RefreshInnovationMoment", "RefreshDrivingCLT",
+  "RecordVolterraLimit", "RefreshLocalDrift", "RefreshDriftTightness", "RefreshRecordTightness",
+  "RefreshComparison", "RefreshLiveTrim", "RefreshTraceIntegral", "RefreshRecordTransfer",
+  "RefreshRecordCLT", "RefreshRecordPathCLT", "RefreshMovingModulus",
+  "RefreshTransport", "RefreshPolygonTightness", "RefreshPolygonCLT", "RefreshRecordCutRaw",
+  "RefreshRecordCutRawCLT", "RefreshRecordCutSup", "RefreshRecordCutMoments", "RankPresentation",
+  "RankMass", "RankRows", "RankRedraw", "RankTransport",
+  "RankRecordCLT",
+  "RankDisintegration", "RankLiftBalance", "RankSection", "RankLift",
+  "RankNativeRows", "RankInterpolation", "RankNativeCLT", "RankBalance",
+  "RankKernels",
+  "RankRecordMoments", "RankHeavyTail",
+  "RecordPriorPositivity", "DirectBirthBracket", "BorelShellDerivative",
+  "DifferentiableCutResidual", "BorelDriftLimit", "BorelRecordCLT", "BorelRecordPathCLT", "KernelExtension"
+]
+
+[[lean_lib]]
+name = "ParticleExtensions"
+roots = [
+  "ParticleReports", "ParticleRowL2", "ParticleHit", "ParticleHitCenter", "ParticleHitBound",
+  "ParticleHitScale", "ParticleHitExpansion", "ParticleCoordinates", "ParticleHitComparison", "ParticleHitMoments", "ParticleSuccess",
+  "ParticleResponse", "ParticleResponseTime", "ParticleResponseInterchange",
+  "ParticleTotalStep", "ParticleTotalIntegral", "ParticleTotalPhysical", "ParticleTotalApproximation",
+  "ParticleTotal", "ParticleTotalProjection", "ParticleLiveMoments", "ParticleTotalMoments",
+  "ParticleDrivingSplit", "ParticleDrivingMoments", "ParticleMomentTransfer",
+  "ParticleJoint", "ParticleMoments", "ParticleMixed", "ParticleJointLaw", "ParticleCovariance",
+  "ParticleSupported", "ParticleSupportedEquation", "ParticleSupportedMean", "ParticleProductRule",
+  "ParticleExcess", "ParticleGramTarget", "ParticleClearance", "ParticleStrip",
+  "ParticleSeed", "ParticleFamily", "ParticleFamilyMoments", "ParticleSeedMoment",
+  "ParticleClockFit", "ParticleClockUniform", "ParticleFamilyRecord", "ParticleFamilyCross",
+  "ParticleFamilyProduct", "ParticleFamilyTrim", "ParticleFamilyCell", "ParticleFamilyError",
+  "ParticleFamilyLive", "ParticleFamilyIncidence", "ParticleFamilyWeighted", "ParticleFamilyGram",
+  "ParticleFamilyModulus", "ParticleFamilyUniform", "ParticleFamilyEstimate", "ParticleFamilyPlugin",
+  "ParticleFamilyDrift", "ParticleFamilyEndpoint", "ParticleFamilyTerminal", "ParticleFamilyScore",
+  "ParticleFamilyRecursion", "ParticleFamilyLimit", "ParticleGenealogy", "ParticleFamilyTransfer",
+  "ParticleFamilyHit", "ParticleThresholdMatrix", "ParticleThresholdFit", "ParticleFamilyCentered",
+  "ParticleReportMatrix", "ParticleReportPivot", "ParticleThresholdPivot", "ParticleGenealogicalInference",
+  "ParticleThresholdLog",
+  "ParticleG3Seed", "ParticleG3SeedWeight", "ParticleG3Slot", "ParticleG3Error",
+  "ParticleG3Cut", "ParticleG3CutDrift", "ParticleG3CutSlot",
+  "ParticleG3Total", "ParticleG3TotalBound", "ParticleG3TotalStep",
+  "ParticleG3Response", "ParticleG3Decrement", "ParticleG3Cell", "ParticleG3Trim",
+  "ParticleG3Drift", "ParticleG3TotalTerminal", "ParticleG3TotalSlot",
+  "ParticleG3Product", "ParticleG3Path", "ParticleG3Recursion", "ParticleG3Gram",
+  "ParticleG3Pair", "ParticleG3Matrix", "ParticleG3Modulus", "ParticleG3Uniform",
+  "ParticleG3Limit", "ParticleG3Gaussian", "ParticleG3Covariance", "ParticleG3Read",
+  "ParticleG3Ordinary", "ParticleG3Hit", "ParticleG3Reports", "ParticleG3Inference", "ParticleG3Log",
+  "ParticleG3Stopped", "ParticleG3Completed", "ParticleG3Evidence",
+  "ParticleG3PosteriorScore", "ParticleG3Posterior", "ParticleExtensions"
 ]

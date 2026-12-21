@@ -2,7 +2,7 @@ module
 
 public import WordOrbit
 public import PhysicalCutoffDrift
-public import CopyAtomMoments
+public import HistoricalBinBound
 
 /-! # G3.39 for the actual mixed physical word orbits -/
 
@@ -53,30 +53,55 @@ theorem wordOrbitDriftError_nonneg (M : Model d) (n : ℕ) {H : ℝ} (hH : 0 ≤
     (ω : Noise M.toSamplerData n) : 0 ≤ wordOrbitDriftError M n H ω :=
   mul_nonneg hH (add_nonneg (mul_nonneg (Real.sqrt_nonneg _) (historicalAtomMaximum_nonneg ..)) (by positivity))
 
-/-- G3.39's row error is in L² under the actual run law, with one explicit bound
-for every population. The historical-atom term uses G3.30. -/
-theorem wordOrbitDriftError_moments (M : Model d) (n : ℕ) {H : ℝ} (hH : 0 ≤ H) :
-    MemLp (wordOrbitDriftError M n H) 2 (runLaw M.toSamplerData n) ∧
-    lpNorm (wordOrbitDriftError M n H) 2 (runLaw M.toSamplerData n) ≤ wordOrbitDriftErrorBound H := by
+/-- The drift recursion needs a moment bound for the largest shell atom,
+regardless of the number of distinct positions at that mass. -/
+theorem wordOrbitDriftError_moments_of_atom (M : Model d) (n p : ℕ) (hp : 0 < p)
+    {H : ℝ} (hH : 0 ≤ H) {B : ℝ}
+    (hAtom : let N := population n
+             let A := fun ω => Real.sqrt N * historicalAtomMaximum M n ⌈N*H⌉₊ ω
+             MemLp A p (runLaw M.toSamplerData n) ∧ lpNorm A p (runLaw M.toSamplerData n) ≤ B) :
+    MemLp (wordOrbitDriftError M n H) p (runLaw M.toSamplerData n) ∧
+    lpNorm (wordOrbitDriftError M n H) p (runLaw M.toSamplerData n) ≤ H * (B + 3/Real.sqrt 2) := by
   let N := population n
   let μ := runLaw M.toSamplerData n
   let A := fun ω => Real.sqrt N * historicalAtomMaximum M n ⌈N*H⌉₊ ω
   let c := 3/Real.sqrt N
-  have hA : MemLp A 2 μ := (lpNorm_scaled_historicalAtomMaximum_le M n hH).1
+  have hA : MemLp A p μ := hAtom.1
   have hc : 0 ≤ c := by dsimp [c]; positivity
   have hN : (2:ℝ) ≤ N := by dsimp [N,population]; linarith [Nat.cast_nonneg (α := ℝ) n]
   have hsmall : c ≤ 3/Real.sqrt 2 := div_le_div_of_nonneg_left (by norm_num)
     (Real.sqrt_pos.mpr (by norm_num)) (Real.sqrt_le_sqrt hN)
   let C := fun _ : Noise M.toSamplerData n => c
-  have hsum := hA.add (memLp_const (μ := μ) (p := 2) c)
-  change MemLp (H • (A+C)) 2 μ ∧ lpNorm (H • (A+C)) 2 μ ≤ _
+  have hsum := hA.add (memLp_const (μ := μ) (p := p) c)
+  change MemLp (H • (A+C)) p μ ∧ lpNorm (H • (A+C)) p μ ≤ _
   refine ⟨hsum.const_smul _, ?_⟩
   rw [lpNorm_const_smul,Real.nnnorm_of_nonneg hH]
   apply mul_le_mul_of_nonneg_left _ hH
-  apply (lpNorm_add_le hA (by norm_num)).trans
-  have hcn : lpNorm C 2 μ = c := by simp [C,Real.norm_eq_abs,abs_of_nonneg hc]
+  apply (lpNorm_add_le hA (by exact_mod_cast hp)).trans
+  have hcn : lpNorm C p μ = c := by simp [hp.ne',C,Real.norm_eq_abs,abs_of_nonneg hc]
   rw [hcn]
-  exact add_le_add (lpNorm_scaled_historicalAtomMaximum_uniform M n hH) hsmall
+  exact add_le_add hAtom.2 hsmall
+
+/-- G3.39 and G4.20 using only the deterministic mass bins. -/
+theorem wordOrbitDriftError_moments_bins (M : Model d) (n p : ℕ) (hp : 0 < p)
+    {H : ℝ} (hH : 0 ≤ H) :
+    MemLp (wordOrbitDriftError M n H) p (runLaw M.toSamplerData n) ∧
+    lpNorm (wordOrbitDriftError M n H) p (runLaw M.toSamplerData n) ≤
+      H * (historicalBinMomentBound M H p + 3/Real.sqrt 2) :=
+  wordOrbitDriftError_moments_of_atom M n p hp hH
+    ⟨(lpNorm_scaled_historicalAtomMaximum_le_bins M n p hp hH).1,
+      lpNorm_scaled_historicalAtomMaximum_uniform_bins M n p hp hH⟩
+
+/-- G3.39's row error is in L² under the actual run law, with one explicit bound
+for every population. The historical-atom term uses G3.30. -/
+theorem wordOrbitDriftError_moments (M : Model d) (n : ℕ) {H : ℝ} (hH : 0 ≤ H) :
+    MemLp (wordOrbitDriftError M n H) 2 (runLaw M.toSamplerData n) ∧
+    lpNorm (wordOrbitDriftError M n H) 2 (runLaw M.toSamplerData n) ≤ wordOrbitDriftErrorBound H := by
+  simpa only [Nat.cast_ofNat,wordOrbitDriftErrorBound] using
+    wordOrbitDriftError_moments_of_atom M n 2 (by decide) hH
+      (B := ((Real.log (2*H+3)+Real.sqrt 2)/Real.sqrt 2 + 2/Real.exp 1) / copyExponent (2*H+1))
+      ⟨by simpa using (lpNorm_scaled_historicalAtomMaximum_le M n hH).1,
+        by simpa using lpNorm_scaled_historicalAtomMaximum_uniform M n hH⟩
 
 variable (M : Model d) {F : Fin m → Point d → ℝ} [NeZero m]
 

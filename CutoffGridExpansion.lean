@@ -244,7 +244,7 @@ theorem gridTrimEnvelope_moments (M : Model d) (p : ℕ) (hp : 0 < p) {H : ℝ} 
     let Q := scaledCurrentCutoffGrid M n H
     obtain ⟨hm,hb⟩ := (hcut n).2.2
     have hQQ : MemLp (Q • Q) p (μ n) := hm.smul hm
-    have hA : MemLp (A n) p (μ n) := (lpNorm_scaled_historicalAtomMaximum_le_order M n p hp hH).1
+    have hA : MemLp (A n) p (μ n) := (lpNorm_scaled_historicalAtomMaximum_le_bins M n p hp hH).1
     have hQQ' : lpNorm (Q • Q) p (μ n) ≤ C^2 := by
       have he := eLpNorm_smul_le_mul_eLpNorm (p := ↑(2*p:ℕ)) (q := ↑(2*p:ℕ)) (r := ↑p)
         hm.aestronglyMeasurable hm.aestronglyMeasurable
@@ -266,7 +266,7 @@ theorem gridTrimEnvelope_moments (M : Model d) (p : ℕ) (hp : 0 < p) {H : ℝ} 
   have hk : Tendsto K atTop (𝓝 0) :=
     Tendsto.const_div_atTop ((tendsto_sqrt_atTop.comp hN).const_mul_atTop (by norm_num : (0:ℝ)<2)) _
   have ha : Tendsto (fun n => lpNorm (A n) p (μ n)) atTop (𝓝 0) :=
-    tendsto_lpNorm_scaled_historicalAtomMaximum_order M p hp hH
+    tendsto_lpNorm_scaled_historicalAtomMaximum_bins M p hp hH
   exact ⟨fun n => (hrow n).1, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using (hk.mul_const (C^2)).add ha) (fun _ => lpNorm_nonneg) (fun n => (hrow n).2)⟩
 

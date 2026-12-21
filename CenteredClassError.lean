@@ -43,11 +43,8 @@ theorem centeredClassError_moment (M : Model d) {H : ℝ} (hH : 0 ≤ H) :
         C*(ε^2+(1+log (population n))/sqrt (population n)) := by
   obtain ⟨C₂,hC₂,h₂⟩ := scaledCurrentCutoff_moments_order M 2 (by decide) hH
   obtain ⟨C₄,hC₄,h₄⟩ := scaledCurrentCutoff_moments_order M 4 (by decide) hH
-  let rateH := copyExponent (2*H+1)
-  have hrate : 0 < rateH := copyExponent_pos (by positivity)
-  let K := (log (2*H+3)+2)/rateH
-  have hlogH : 0 ≤ log (2*H+3) := log_nonneg (by linarith)
-  have hK : 0 ≤ K := by dsimp [K]; positivity
+  let K := 4 * historyConcentrationConstant M H
+  have hK : 0 ≤ K := by unfold K historyConcentrationConstant; positivity
   let b := 4*exp (2*H)*(C₂+1)
   let c := H*exp (2*H)*C₄^2 + 2*H*K + 12*H
   have hb : 0 ≤ b := by dsimp [b]; positivity
@@ -73,13 +70,16 @@ theorem centeredClassError_moment (M : Model d) {H : ℝ} (hH : 0 ≤ H) :
   have hb₄ : lpNorm Q 4 μ ≤ C₄ := (h₄ n).2.2.2
   have hQ : lpNorm (Q*Q) 2 μ ≤ C₄^2 := hQQ.trans (by
     simpa only [sq] using mul_le_mul_of_nonneg hb₄ hb₄ lpNorm_nonneg hC₄)
-  have hA : MemLp A 2 μ := (lpNorm_scaled_historicalAtomMaximum_le_order M n 2 (by decide) hH).1
+  have hA : MemLp A 2 μ := (lpNorm_scaled_historicalAtomMaximum_le_bins M n 2 (by decide) hH).1
   have hKA : lpNorm A 2 μ ≤ K*v := by
-    apply (lpNorm_scaled_historicalAtomMaximum_le_log_order M n 2 (by decide) hH).trans
-    change (log N / sqrt N + (log (2*H+3)+2)/sqrt N)/rateH ≤ _
-    dsimp [K,v]
-    field_simp [hrate.ne',hs'.ne']
-    nlinarith [log_nonneg hN, mul_nonneg hlogH (log_nonneg hN)]
+    apply (lpNorm_scaled_historicalAtomMaximum_le_bins M n 2 (by decide) hH).2.trans
+    change historyConcentrationConstant M H * (2 + log N + (↑(2:ℕ):ℝ)) / sqrt N ≤ _
+    unfold K v
+    rw [← mul_div_assoc, mul_comm 4, mul_assoc]
+    apply div_le_div_of_nonneg_right _ hs'.le
+    apply mul_le_mul_of_nonneg_left _ (exp_pos _).le
+    norm_num
+    linarith [log_nonneg hN]
   let X := (4*exp (2*H)*ε^2) • (Q + fun _ => u)
   let Y := (H*exp (2*H)*u) • (Q*Q)
   let Z := (2*H) • A

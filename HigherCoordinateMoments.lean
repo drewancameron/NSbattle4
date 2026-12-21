@@ -86,10 +86,10 @@ theorem recordPredictiveDrift_sup_moment_order (M : Model d) (p : ℕ) (hp : 0 <
       let X := supError H (fun ω s => recordPredictiveDrift M H n ω s f)
       MemLp X p (runLaw M.toSamplerData n) ∧ lpNorm X p (runLaw M.toSamplerData n) ≤ B*C := by
   obtain ⟨W,hW,hword⟩ := wordOrbitRecord_uniform_order (m := 2) M p hp hH
-  let R := ((Real.log (2*H+3)+p)/Real.sqrt 2 + 2/Real.exp 1) / copyExponent (2*H+1)
+  let R := historicalBinMomentBound M H p
   let b := wordOrbitDriftCoefficient H
   have hbn : 0 ≤ b := by dsimp [b,wordOrbitDriftCoefficient]; positivity
-  have hR : 0 ≤ R := lpNorm_nonneg.trans (lpNorm_scaled_historicalAtomMaximum_uniform_order M 0 p hp hH)
+  have hR : 0 ≤ R := lpNorm_nonneg.trans (lpNorm_scaled_historicalAtomMaximum_uniform_bins M 0 p hp hH)
   refine ⟨b*(W*((1:ℝ)+1)^2)+(R+3/Real.sqrt 2), by positivity, ?_⟩
   intro n g hg C hC
   apply sup_moment_of_unit M n (recordPredictiveDrift M H n)
@@ -106,7 +106,7 @@ theorem recordPredictiveDrift_sup_moment_order (M : Model d) (p : ℕ) (hp : 0 <
   let P := b • U + (A + fun _ => c)
   have hU := hword F hm hb 0 (by simp [F]) 1 n
   simp only [Nat.cast_one] at hU
-  have hA : MemLp A p μ := (lpNorm_scaled_historicalAtomMaximum_le_order M n p hp hH).1
+  have hA : MemLp A p μ := (lpNorm_scaled_historicalAtomMaximum_le_bins M n p hp hH).1
   have hc : 0 ≤ c := by dsimp [c]; positivity
   have hN : (2:ℝ) ≤ N := by dsimp [N,population]; linarith [Nat.cast_nonneg (α := ℝ) n]
   have hsmall : c ≤ 3/Real.sqrt 2 := div_le_div_of_nonneg_left (by norm_num)
@@ -128,7 +128,7 @@ theorem recordPredictiveDrift_sup_moment_order (M : Model d) (p : ℕ) (hp : 0 <
   refine ⟨hsum.mono' (measurable_sup_recordPredictiveDrift M n hf hB).aestronglyMeasurable (ae_of_all _ hx),
     (lpNorm_mono_real hsum hx).trans ?_⟩
   have hrest := (lpNorm_add_le (g := fun _ => c) hA (by exact_mod_cast hp)).trans (add_le_add
-    (lpNorm_scaled_historicalAtomMaximum_uniform_order M n p hp hH) (by simpa [hp.ne',Real.norm_eq_abs,abs_of_nonneg hc] using hsmall))
+    (lpNorm_scaled_historicalAtomMaximum_uniform_bins M n p hp hH) (by simpa [hp.ne',Real.norm_eq_abs,abs_of_nonneg hc] using hsmall))
   have hmain : lpNorm (b • U) p μ ≤ b*(W*((1:ℝ)+1)^2) := by
     rw [lpNorm_const_smul,coe_nnnorm,Real.norm_eq_abs,abs_of_nonneg hbn]
     exact mul_le_mul_of_nonneg_left hU.2 hbn

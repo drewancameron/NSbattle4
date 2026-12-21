@@ -69,7 +69,7 @@ theorem recordPredictiveDrift_const_mul (M : Model d) (H : ℝ) (n : ℕ)
 /-- A row-uniform G3.44 constant from the actual depth-one mixed word estimate. -/
 def driftCoordinateMomentBound (M : Model d) (H : ℝ) : ℝ :=
   wordOrbitDriftCoefficient H * wordRecordMomentBound M H 2 1 +
-  (((Real.log (2*H+3)+Real.sqrt 2)/Real.sqrt 2 + 2/Real.exp 1) / copyExponent (2*H+1) + 3/Real.sqrt 2)
+  (historicalBinMomentBound M H 2 + 3/Real.sqrt 2)
 
 private theorem unit_drift_sup_moment (M : Model d) (n : ℕ) {H : ℝ} (hH : 0 ≤ H)
     {f : Point d → ℝ} (hf : Measurable f) (hB : ∀ x, |f x| ≤ 1) :
@@ -87,7 +87,8 @@ private theorem unit_drift_sup_moment (M : Model d) (n : ℕ) {H : ℝ} (hH : 0 
   let b := wordOrbitDriftCoefficient H
   let P := b • U + (A + fun _ => c)
   have hU := wordOrbitRecord_uniform M hm hb 0 (by simp [F]) 1 n hH
-  have hA : MemLp A 2 μ := (lpNorm_scaled_historicalAtomMaximum_le M n hH).1
+  have hA : MemLp A 2 μ := by
+    simpa using (lpNorm_scaled_historicalAtomMaximum_le_bins M n 2 (by decide) hH).1
   have hc : 0 ≤ c := by dsimp [c]; positivity
   have hN : (2:ℝ) ≤ N := by dsimp [N,population]; linarith [Nat.cast_nonneg (α := ℝ) n]
   have hsmall : c ≤ 3/Real.sqrt 2 := div_le_div_of_nonneg_left (by norm_num)
@@ -110,7 +111,7 @@ private theorem unit_drift_sup_moment (M : Model d) (n : ℕ) {H : ℝ} (hH : 0 
   refine ⟨hsum.mono' (measurable_sup_recordPredictiveDrift M n hf hB).aestronglyMeasurable (ae_of_all _ hx),
     (lpNorm_mono_real hsum hx).trans ?_⟩
   have hrest := (lpNorm_add_le (g := fun _ => c) hA (by norm_num)).trans (add_le_add
-    (lpNorm_scaled_historicalAtomMaximum_uniform M n hH) (by simpa [Real.norm_eq_abs,abs_of_nonneg hc] using hsmall))
+    (lpNorm_scaled_historicalAtomMaximum_uniform_bins M n 2 (by decide) hH) (by simpa [Real.norm_eq_abs,abs_of_nonneg hc] using hsmall))
   have hmain : lpNorm (b • U) 2 μ ≤ b*wordRecordMomentBound M H 2 1 := by
     rw [lpNorm_const_smul,coe_nnnorm,Real.norm_eq_abs,abs_of_nonneg hbn]
     exact mul_le_mul_of_nonneg_left hU.2 hbn

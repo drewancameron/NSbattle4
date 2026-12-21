@@ -158,7 +158,7 @@ theorem movingCutJumpMax_moment (M : Model d) (hH : 0 ≤ H) (n p : ℕ) (hp : 0
     MemLp (movingCutJumpMax M hH n f) p μ ∧
       lpNorm (movingCutJumpMax M hH n f) p μ ≤ B * lpNorm A p μ := by
   intro μ A
-  have ha : MemLp A p μ := (lpNorm_scaled_historicalAtomMaximum_le_order M n p hp hH).1
+  have ha : MemLp A p μ := (lpNorm_scaled_historicalAtomMaximum_le_bins M n p hp hH).1
   have hd (ω) : ‖movingCutJumpMax M hH n f ω‖ ≤ (B • A) ω := by
     obtain ⟨t, ht⟩ := (movingCutJumpMax_isGreatest M hH n f ω).1
     rw [← ht, Real.norm_eq_abs, abs_abs]
@@ -176,6 +176,6 @@ theorem tendsto_lpNorm_movingCutJumpMax (M : Model d) (hH : 0 ≤ H) (p : ℕ) (
     Tendsto (fun n => lpNorm (movingCutJumpMax M hH n f) p (runLaw M.toSamplerData n))
       atTop (𝓝 0) := by
   exact squeeze_zero (fun _ => lpNorm_nonneg) (fun n => (movingCutJumpMax_moment M hH n p hp hf hb).2)
-    (by simpa using (tendsto_lpNorm_scaled_historicalAtomMaximum_order M p hp hH).const_mul B)
+    (by simpa using (tendsto_lpNorm_scaled_historicalAtomMaximum_bins M p hp hH).const_mul B)
 
 end NestedSampling

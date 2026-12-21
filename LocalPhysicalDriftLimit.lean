@@ -220,12 +220,14 @@ theorem memLp_driftResidualIntegrand (M : Model d) (n : ℕ) {H s : ℝ} (hs : s
     (measurable_id (α := Noise M.toSamplerData n)))
   exact .of_bound hsec.aestronglyMeasurable C (ae_of_all _ (hC s hs))
 
-/-- The fixed-time form of G4.51 for every bounded Borel test at an interior
-continuity point of its physical trace. G4.34 permits the single normalized
-leaf (f - τ_{r s} f)/(2B+1), which is deterministic for fixed s. -/
-theorem driftResidualIntegrand_tendsto_of_continuousAt_tau (M : Model d)
+/-- G4.51 uses the scalar strip estimate at this one observation time.
+This separates the stochastic estimate from the choice of regularity criterion. -/
+theorem driftResidualIntegrand_tendsto_of_gridTraceResidual (M : Model d)
     {H s : ℝ} (hs : s ∈ Ioo 0 H) {f : Point d → ℝ} (hf : Measurable f)
-    {B : ℝ} (hb : ∀ x, |f x| ≤ B) (hc : ContinuousAt (fun a : ℝ => tau M a f) (r s)) :
+    {B : ℝ} (hb : ∀ x, |f x| ≤ B)
+    (ht : Tendsto (fun n => lpNorm (fun ω => gridTraceResidual M n ((completed n s:ℝ)/population n)
+      (currentMass M n ω (completed n s)) (tau M (r s) f) f) 2 (runLaw M.toSamplerData n))
+      atTop (𝓝 0)) :
     Tendsto (fun n => lpNorm (driftResidualIntegrand M H n f s) 2 (runLaw M.toSamplerData n))
       atTop (𝓝 0) := by
   let K := 2*B+1
@@ -234,7 +236,6 @@ theorem driftResidualIntegrand_tendsto_of_continuousAt_tau (M : Model d)
   have hK : 0 ≤ K := by unfold K; positivity
   obtain ⟨hF,bF⟩ := shiftedLeaf_properties hf hb (trace_bound M hs.1 hb)
   have ha := adaptive_wordRecordModulus_tendsto M hF bF 1 hH
-  have ht := tendsto_lpNorm_gridTraceResidual M hs hf hb hc
   obtain ⟨hm,he⟩ := gridTrimEnvelope_moments M 2 (by decide) hH
   norm_num only [Nat.cast_ofNat] at hm he
   have hN : Tendsto population atTop atTop :=
@@ -248,6 +249,17 @@ theorem driftResidualIntegrand_tendsto_of_continuousAt_tau (M : Model d)
       (adaptive_wordRecordModulus_memLp M hF bF 1 n hH)
       (memLp_gridTraceResidual M n hs hf hb) (hm n) hK (by positivity) (by positivity)
       (fun ω => local_comparison M n ω hs hf hb))
+
+/-- The fixed-time form of G4.51 for every bounded Borel test at an interior
+continuity point of its physical trace. G4.34 permits the single normalized
+leaf (f - τ_{r s} f)/(2B+1), which is deterministic for fixed s. -/
+theorem driftResidualIntegrand_tendsto_of_continuousAt_tau (M : Model d)
+    {H s : ℝ} (hs : s ∈ Ioo 0 H) {f : Point d → ℝ} (hf : Measurable f)
+    {B : ℝ} (hb : ∀ x, |f x| ≤ B) (hc : ContinuousAt (fun a : ℝ => tau M a f) (r s)) :
+    Tendsto (fun n => lpNorm (driftResidualIntegrand M H n f s) 2 (runLaw M.toSamplerData n))
+      atTop (𝓝 0) :=
+  driftResidualIntegrand_tendsto_of_gridTraceResidual M hs hf hb
+    (tendsto_lpNorm_gridTraceResidual M hs hf hb hc)
 
 /-- Every fixed physical span member has its own null exceptional set. -/
 theorem localDriftConvergence_of_mem_physicalWordSpan (M : Model d)

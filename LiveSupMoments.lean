@@ -129,7 +129,7 @@ theorem live_sup_moment_order_borel (M : Model d) {H : ℝ} (hH : 0 ≤ H)
   have hK : 0 < K := lt_of_lt_of_le zero_lt_one (le_max_left ..)
   obtain ⟨W,_,hw⟩ := wordOrbitRecord_uniform_order_all (m := 1) M p hp hH
   obtain ⟨Q,_,hq⟩ := scaledCurrentCutoff_moments_order M p hp hH
-  let R := ((log (2*H+3)+p)/sqrt 2 + 2/exp 1)/copyExponent (2*H+1)
+  let R := historicalBinMomentBound M H p
   refine ⟨K*(W*((1:ℕ)+1:ℝ)^2 + R + exp H * Q + 2), ?_⟩
   intro f hf hC
   have hb (x) : |f x| ≤ K := (hC x).trans (le_max_right ..)
@@ -146,8 +146,8 @@ theorem live_sup_moment_order_borel (M : Model d) {H : ℝ} (hH : 0 ≤ H)
   let V := scaledCurrentCutoffGrid M n H
   let Z := K • (U + A + exp H • V + fun _ => (2:ℝ))
   have hu := hw G hG bG 1 n
-  have ha : MemLp A p μ := (lpNorm_scaled_historicalAtomMaximum_le_order M n p hp hH).1
-  have hA : lpNorm A p μ ≤ R := lpNorm_scaled_historicalAtomMaximum_uniform_order M n p hp hH
+  have ha : MemLp A p μ := (lpNorm_scaled_historicalAtomMaximum_le_bins M n p hp hH).1
+  have hA : lpNorm A p μ ≤ R := lpNorm_scaled_historicalAtomMaximum_uniform_bins M n p hp hH
   have hv := (hq n).2.2
   have hz : MemLp Z p μ := (((hu.1.add ha).add (hv.1.const_smul _)).add (memLp_const _)).const_smul _
   have hN : 0 < N := by unfold N population; positivity

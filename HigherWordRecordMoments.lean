@@ -21,25 +21,9 @@ def wordOrbitDriftErrorBoundOrder (p : ℕ) (H : ℝ) : ℝ :=
 theorem wordOrbitDriftError_moments_order (M : Model d) (n p : ℕ) (hp : 0 < p) {H : ℝ} (hH : 0 ≤ H) :
     MemLp (wordOrbitDriftError M n H) p (runLaw M.toSamplerData n) ∧
     lpNorm (wordOrbitDriftError M n H) p (runLaw M.toSamplerData n) ≤ wordOrbitDriftErrorBoundOrder p H := by
-  let N := population n
-  let μ := runLaw M.toSamplerData n
-  let A := fun ω => Real.sqrt N * historicalAtomMaximum M n ⌈N*H⌉₊ ω
-  let c := 3/Real.sqrt N
-  have hA : MemLp A p μ := (lpNorm_scaled_historicalAtomMaximum_le_order M n p hp hH).1
-  have hc : 0 ≤ c := by dsimp [c]; positivity
-  have hN : (2:ℝ) ≤ N := by dsimp [N,population]; linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hsmall : c ≤ 3/Real.sqrt 2 := div_le_div_of_nonneg_left (by norm_num)
-    (Real.sqrt_pos.mpr (by norm_num)) (Real.sqrt_le_sqrt hN)
-  let C := fun _ : Noise M.toSamplerData n => c
-  have hsum := hA.add (memLp_const (μ := μ) (p := p) c)
-  change MemLp (H • (A+C)) p μ ∧ lpNorm (H • (A+C)) p μ ≤ _
-  refine ⟨hsum.const_smul _, ?_⟩
-  rw [lpNorm_const_smul,Real.nnnorm_of_nonneg hH]
-  apply mul_le_mul_of_nonneg_left _ hH
-  apply (lpNorm_add_le hA (by exact_mod_cast hp)).trans
-  have hcn : lpNorm C p μ = c := by simp [hp.ne',C,Real.norm_eq_abs,abs_of_nonneg hc]
-  rw [hcn]
-  exact add_le_add (lpNorm_scaled_historicalAtomMaximum_uniform_order M n p hp hH) hsmall
+  exact wordOrbitDriftError_moments_of_atom M n p hp hH
+    ⟨(lpNorm_scaled_historicalAtomMaximum_le_order M n p hp hH).1,
+      lpNorm_scaled_historicalAtomMaximum_uniform_order M n p hp hH⟩
 
 /-- G4.21 given a single G4.18 bound for the whole leaf family. The constant
 does not depend on row, depth, or the choice of bounded Borel leaves. -/
@@ -55,13 +39,13 @@ theorem wordOrbitRecord_uniform_order_of_source [NeZero m] (M : Model d)
         MemLp X p (runLaw M.toSamplerData n) ∧
         lpNorm X p (runLaw M.toSamplerData n) ≤ C*((k:ℝ)+1)^2 := by
   let a := wordOrbitDriftCoefficient H * H
-  let E := wordOrbitDriftErrorBoundOrder p H
+  let E := H * (historicalBinMomentBound M H p + 3/Real.sqrt 2)
   have bpos : 0 ≤ wordOrbitDriftCoefficient H := by unfold wordOrbitDriftCoefficient; positivity
   have ha : 0 ≤ a := mul_nonneg bpos hH
-  have hE : 0 ≤ E := lpNorm_nonneg.trans (wordOrbitDriftError_moments_order M 0 p hp hH).2
+  have hE : 0 ≤ E := lpNorm_nonneg.trans (wordOrbitDriftError_moments_bins M 0 p hp hH).2
   refine ⟨Real.exp a * (B*(1+2*a+a^2+a)+E), by positivity, ?_⟩
   intro F hF hb i₁ h₁ k n X
-  obtain ⟨hm,he⟩ := wordOrbitDriftError_moments_order M n p hp hH
+  obtain ⟨hm,he⟩ := wordOrbitDriftError_moments_bins M n p hp hH
   obtain ⟨hmem,hn⟩ := wordOrbitRecord_moment_of_recursion_order
     (by exact_mod_cast hp : 1 ≤ (p:ENNReal)) M hF hb n hH bpos hB hE
     _ hm he (wordOrbitDriftError_nonneg M n hH) (fun j => hsrc F hF hb j n)

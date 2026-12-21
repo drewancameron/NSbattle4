@@ -1,0 +1,153 @@
+-- From the project root, run lake env lean research/particle-landscape/CheckExtensions.lean
+import ParticleExtensions
+
+open NestedSampling ParticleReview MeasureTheory ProbabilityTheory Filter Set
+open scoped Matrix.Norms.Elementwise
+variable {d : ℕ} {M : Model d} (S : RefreshSchedule M) {H b : ℝ}
+
+example : HitComparison S := hitComparison S
+example : TotalComparison S := totalComparison S
+example (hrev : S.Reversible) : MarkedGramLLN S := markedGramLLN S hrev
+example : S.Reversible → FamilyGramLLN S := familyGramLLN S
+example : ClockFitConsistency S := clockFitConsistency S
+
+-- Both time arguments range over [0,H], with repeated or empty mark lists.
+example {m : ℕ} (hrev : S.Reversible) (hH : 0 ≤ H) (F : Fin m → Point d → ℝ)
+    (hf : ∀ i, Measurable (F i)) (bf : ∀ i, ∃ C : ℝ, ∀ x, |F i x| ≤ C) :
+    GenealogicalCovariance S H F :=
+  genealogicalCovariance S hrev hH F hf bf
+
+example (hrev : S.Reversible) :
+    GenealogicalCovariance S 0 (fun i : Fin 0 => Fin.elim0 i) :=
+  genealogicalCovariance S hrev le_rfl _ (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)
+
+-- Fit all four reports at one level. This estimates both the Gaussian
+-- covariance and N times the covariance of the actual capped reports.
+example (hrev : S.Reversible) (hb : b ∈ Ico 0 H)
+    (f : Point d → ℝ) (hf : Measurable f) (bf : ∃ C : ℝ, ∀ x, |f x| ≤ C) :
+    let Q := Report.threshold b hb f hf bf
+    RowL2 M (fun n ω => ‖fittedThresholdCov S Q n ω - reportCov S Q‖) ∧
+    RowL2 M (fun n ω => ‖fittedThresholdCov S Q n ω - population n • actualReportCov S Q n‖) := by
+  intro Q
+  exact fittedThresholdCov_matrix S hrev Q (fun i => ⟨i,rfl⟩)
+
+-- A fitted conditional-mean block is positive semidefinite on every run.
+example {p : ℕ} (Q : Fin p → Report d H) (hq : ∀ i, (Q i).kind = .threshold 2)
+    (n : ℕ) (ω : Noise M.toSamplerData n) : (fittedThresholdCov S Q n ω).PosSemidef :=
+  fittedThresholdCov_means_posSemidef S Q hq n ω
+
+-- Only this contrast needs positive limiting variance.
+example {p : ℕ} (hrev : S.Reversible) (hH : 0 ≤ H) (Q : Fin p → Report d H)
+    (hq : ∀ i, ∃ j, (Q i).kind = .threshold j)
+    (a : Fin p → ℝ) (ha : 0 < posteriorContrastVariance a (reportCov S Q)) :
+    TendstoInDistribution (reportPivot S Q a (fittedThresholdCov S Q)) atTop id
+      (runLaw M.toSamplerData) (gaussianReal 0 1) :=
+  fittedThresholdPivot_standardNormal S hrev hH Q hq a ha
+
+-- At one external level, mix all four rows, a total, a record and a repeat.
+-- The endpoint H is allowed for both the record and the completed total.
+example (hrev : S.Reversible) (hb : b ∈ Ico 0 H)
+    (f g : Point d → ℝ) (hf : Measurable f) (hg : Measurable g)
+    (bf : ∃ C : ℝ, ∀ x, |f x| ≤ C) (bg : ∃ D : ℝ, ∀ x, |g x| ≤ D) :
+    let t : ClockInterval H := ⟨H, hb.1.trans hb.2.le, le_rfl⟩
+    let q := Report.threshold b hb f hf bf
+    let Q : Fin 7 → Report d H := ![q 0, q 1, q 2, q 3, Report.total t g hg bg,
+      Report.record t f hf bf, q 1]
+    TendstoInDistribution (fun n ω => WithLp.toLp 2 (fun i => reportValue S (Q i) n ω))
+      atTop id (runLaw M.toSamplerData) (multivariateGaussian 0 (reportCov S Q)) := by
+  intro t q Q
+  exact (jointCLT S hrev (hb.1.trans hb.2.le) Q).2.1
+
+#check ParticleReview.jointCLT
+#check ParticleReview.simultaneous_failure_bound
+#check ParticleReview.reportCov_bilinear
+#check ParticleReview.reportCov_time_time
+#check ParticleReview.hitTime_covariance_split
+#check ParticleReview.survival_covariance
+#check ParticleReview.totalAt_gaussian
+#check ParticleReview.clock_covariance_split
+#check ParticleReview.family_target_split
+#check ParticleReview.family_target_raw
+#check ParticleReview.condExp_seedFamilySize_pow_le
+#check ParticleReview.condDistrib_seedBirth
+#check ParticleReview.familyGram_modulus
+#check ParticleReview.summed_refresh_change
+#check ParticleReview.familyGramLLN
+#check ParticleReview.clockFitConsistency
+#check ParticleReview.genealogicalCovariance
+#check ParticleReview.genealogicalInference
+#check ParticleReview.fittedThresholdContrast_ratio
+#check ParticleReview.reportPivot_nonpositive
+#check ParticleReview.fittedThresholdCov_fromLog
+#check ParticleReview.hitSuccess_likelihood
+#check ParticleReview.likelihoodCovFit_matrix
+#print axioms ParticleReview.jointCLT
+#print axioms ParticleReview.marked_covariance_split
+#print axioms ParticleReview.clockFitConsistency
+#print axioms ParticleReview.genealogicalCovariance
+#print axioms ParticleReview.genealogicalInference
+
+-- G3 uses the same seed forest for both kinds, including repeated and zero times.
+example {m : ℕ} (hrev : S.Reversible) (hH : 0 ≤ H)
+    (I : Fin m → G3Kind) (F : Fin m → Point d → ℝ)
+    (hf : ∀ i, Measurable (F i)) (bf : ∀ i, ∃ B : ℝ, ∀ x, |F i x| ≤ B) :
+    JointGenealogicalCovariance S H I F :=
+  jointGenealogicalCovariance S hrev hH I F hf bf
+
+example (hrev : S.Reversible) :
+    JointGenealogicalCovariance S 0 (fun i : Fin 0 => Fin.elim0 i) (fun i => Fin.elim0 i) :=
+  jointGenealogicalCovariance S hrev le_rfl _ _ (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)
+
+example (hrev : S.Reversible) (hH : 0 ≤ H) (f g : Point d → ℝ)
+    (hf : EvidenceBounds.BB f) (hg : EvidenceBounds.BB g) :
+    UniformPairL2 M H (fun n ω t u =>
+      (∑ a, cutScore S n (completed n t) a ω f * totalScore S n (completed n u) a ω g) /
+        population n - g3Target S .cut f .total g t u) :=
+  g3Covariance_pair S hrev hH .cut .total hf.meas hg.meas hf.bound.choose_spec hg.bound.choose_spec
+
+-- All four capped reports, a signed total at H, and a repeated probability.
+example (hrev : S.Reversible) (hb : b ∈ Ico 0 H)
+    (f g : Point d → ℝ) (hf : Measurable f) (hg : Measurable g)
+    (bf : ∃ C : ℝ, ∀ x, |f x| ≤ C) (bg : ∃ D : ℝ, ∀ x, |g x| ≤ D) :
+    let t : ClockInterval H := ⟨H, hb.1.trans hb.2.le, le_rfl⟩
+    let q := Report.threshold b hb f hf bf
+    let Q : Fin 6 → Report d H := ![q 0, q 1, q 2, q 3, Report.total t g hg bg, q 1]
+    (∀ n ω, (g3ReportCov S Q n ω).PosSemidef) ∧
+    RowL2 M (fun n ω => ‖g3ReportCov S Q n ω - reportCov S Q‖) ∧
+    RowL2 M (fun n ω => ‖g3ReportCov S Q n ω - population n • actualReportCov S Q n‖) := by
+  intro t q Q
+  refine ⟨g3ReportCov_posSemidef S Q,g3ReportCov_matrix S hrev Q ?_⟩
+  intro i
+  fin_cases i <;> simp [Q,q,Report.threshold,Report.total]
+
+example {δ : ℝ} (hδ : 0 < δ) :
+    TendstoInDistribution (fun n ω => (stoppedTotal M hδ n ω - M.evidence) /
+      g3EvidenceSE M n (stopIndex M.toSamplerData n ω δ) ω) atTop id
+      (runLaw M.toSamplerData) (gaussianReal 0 1) :=
+  g3ReportedEvidence_standardNormal M hδ
+
+open scoped BoundedContinuousFunction in
+example {p : ℕ} {δ : ℝ} (hδ : 0 < δ) (F : Fin p → Point d →ᵇ ℝ) (a : Fin p → ℝ)
+    (hn : ¬ ∃ c : ℝ, (fun x => ∑ i, a i * F i x) =ᵐ[M.prior] fun _ => c) :
+    TendstoInDistribution (fun n ω => g3PosteriorPivot M F a n ω (stopIndex M.toSamplerData n ω δ))
+      atTop id (runLaw M.toSamplerData) (gaussianReal 0 1) :=
+  g3ReportedPosterior_nonconstant_standardNormal M F hδ a hn
+
+#check ParticleReview.familyTotal_one_seed
+#check ParticleReview.totalScore_const
+#check ParticleReview.g3Gram_zero
+#check ParticleReview.g3Covariance_matrix
+#check ParticleReview.markedGenealogicalCovariance
+#check ParticleReview.g3StoppedCov_matrix
+#check ParticleReview.g3ReportedEvidenceVariance_ratio
+#check ParticleReview.g3ReportedPosteriorCov_norm_consistent
+#print axioms ParticleReview.jointGenealogicalCovariance
+#print axioms ParticleReview.jointGenealogicalInference
+#print axioms ParticleReview.g3ReportedEvidence_standardNormal
+#print axioms ParticleReview.g3ReportedPosterior_nonconstant_standardNormal
+
+-- The log calculation itself uses no model, transition kernel or true level mass.
+example {p n : ℕ} (rows : Fin p → G3LogRow n) : (g3CovFromLog rows).PosSemidef :=
+  g3CovFromLog_posSemidef rows
+
+#check ParticleReview.g3ReportCov_fromLog

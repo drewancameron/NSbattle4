@@ -1,0 +1,195 @@
+module
+
+public import CopyAtomMoments
+public import HistoricalHigherMoments
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+
+/-! # Historical shell atoms from deterministic mass bins
+
+G3.10 through G4.15 gives the rate in G4.19 without identifying a shell with
+one site. All comparisons before the moment bound hold on every noise row. -/
+
+@[expose] public section
+noncomputable section
+open MeasureTheory Set Real Filter
+open scoped Topology
+namespace NestedSampling
+variable {d : ℕ}
+
+/-- At the last event one need only test the mass values of recorded labels.
+Every label on a tested shell contributes, including those at other sites. -/
+theorem historicalAtomMaximum_eq_recordedMassMax (M : Model d) (n J : ℕ)
+    (ω : Noise M.toSamplerData n) :
+    historicalAtomMaximum M n J ω = Finset.univ.sup' Finset.univ_nonempty
+      (fun i => recordMean M n ω J
+        ({x | M.mass x = M.mass (recordedPosition M.toSamplerData n J ω i)}.indicator 1)) := by
+  let z i := M.mass (recordedPosition M.toSamplerData n J ω i)
+  let f (a : ℝ) := {x | M.mass x = a}.indicator (1 : Point d → ℝ)
+  let s := {v : ℝ | ∃ j ≤ J, ∃ a, v = recordMean M n ω j (f a)}
+  let X := Finset.univ.sup' Finset.univ_nonempty (fun i => recordMean M n ω J (f (z i)))
+  have hn (a) : 0 ≤ f a := indicator_nonneg fun _ _ => zero_le_one
+  have hx (i) : recordMean M n ω J (f (z i)) ≤ X :=
+    Finset.le_sup' (fun k => recordMean M n ω J (f (z k))) (Finset.mem_univ i)
+  have hu : X ∈ upperBounds s := by
+    rintro _ ⟨j,hj,a,rfl⟩
+    apply (monotone_recordMean M n ω (hn a) hj).trans
+    by_cases h : ∃ i, z i = a
+    · obtain ⟨i,rfl⟩ := h
+      exact hx i
+    push Not at h
+    have hi (i : Label n) : f a (ω.1 i) = 0 :=
+      indicator_of_notMem (show ω.1 i ∉ {x | M.mass x = a} from h (.inl i)) _
+    have hb (i : ℕ) (hi : i ∈ Finset.range J) :
+        f a (birth M.toSamplerData n ω (i+1)) = 0 :=
+      indicator_of_notMem (show birth M.toSamplerData n ω (i+1) ∉ {x | M.mass x = a} from h (.inr ⟨i,Finset.mem_range.mp hi⟩)) _
+    have he : recordMean M n ω J (f a) = 0 := by
+      simp only [recordMean,liveMean,live,hi,Finset.sum_const_zero,Finset.sum_eq_zero hb,
+        zero_div,add_zero]
+    apply he.trans_le
+    exact (recordMean_nonneg M n ω J (hn _)).trans (hx (.inl 0))
+  change sSup s = X
+  apply le_antisymm (csSup_le (s := s) ⟨recordMean M n ω J (f 0),J,le_rfl,0,rfl⟩ (fun _ hv => hu hv))
+  exact Finset.sup'_le _ _ fun i _ => le_csSup (s := s) ⟨X,hu⟩ ⟨J,le_rfl,z i,rfl⟩
+
+theorem measurable_historicalAtomMaximum (M : Model d) (n J : ℕ) :
+    Measurable (historicalAtomMaximum M n J) := by
+  let z (i : Label n ⊕ Fin J) (ω : Noise M.toSamplerData n) :=
+    M.mass (recordedPosition M.toSamplerData n J ω i)
+  let g i ω := recordMean M n ω J ({x | M.mass x = z i ω}.indicator 1)
+  have hg i : Measurable (g i) := by
+    have hz : Measurable (z i) := by
+      apply M.measurable_mass.comp
+      cases i with
+      | inl j => exact (measurable_pi_apply j).comp measurable_fst
+      | inr j => exact measurable_birth _ _ _
+    have he {Y : Noise M.toSamplerData n → Point d} (hy : Measurable Y) :
+        Measurable (fun ω => ({x | M.mass x = z i ω}.indicator (1 : Point d → ℝ)) (Y ω)) :=
+      measurable_const.indicator (measurableSet_eq_fun (M.measurable_mass.comp hy) hz)
+    simp only [g,recordMean,liveMean,live]
+    exact ((Finset.measurable_fun_sum _ fun j _ => he ((measurable_pi_apply j).comp measurable_fst)).div_const _).add
+      ((Finset.measurable_fun_sum _ fun j _ => he (measurable_birth _ _ _)).div_const _)
+  convert Finset.measurable_sup' Finset.univ_nonempty (fun i _ => hg i) using 1
+  ext ω
+  rw [historicalAtomMaximum_eq_recordedMassMax]
+  exact (Finset.sup'_apply Finset.univ_nonempty g ω).symm
+
+/-- Half-open mass bins indexed by the N labels of the row. -/
+def historicalMassBin (M : Model d) (n : ℕ) (i : Label n) : Point d → ℝ :=
+  (M.mass ⁻¹' Ico (i.val / population n) ((i.val + 1 : ℝ) / population n)).indicator 1
+
+theorem integral_historicalMassBin_le (M : Model d) (n : ℕ) (i : Label n) :
+    (∫ x, historicalMassBin M n i x ∂M.prior) ≤ 1 / population n := by
+  rw [historicalMassBin,integral_indicator_one (M.measurable_mass measurableSet_Ico),
+    ← map_measureReal_apply M.measurable_mass measurableSet_Ico, M.map_mass,
+    measureReal_restrict_apply measurableSet_Ico]
+  apply (measureReal_mono inter_subset_left (by simp)).trans
+  rw [Real.volume_real_Ico, ← sub_div, add_sub_cancel_left, max_eq_left (by unfold population; positivity)]
+
+/-- Pathwise domination even at a level selected after observing the entire row. -/
+theorem historicalAtomMaximum_le_binMax (M : Model d) (n J : ℕ) (ω : Noise M.toSamplerData n) :
+    historicalAtomMaximum M n J ω ≤ Finset.univ.sup' Finset.univ_nonempty
+      (fun i => recordMean M n ω J (historicalMassBin M n i)) := by
+  rw [historicalAtomMaximum_eq_recordedMassMax]
+  apply Finset.sup'_le
+  intro j _
+  let x := recordedPosition M.toSamplerData n J ω j
+  let N := population n
+  have hN : 0 < N := by unfold N population; positivity
+  have hn : 0 ≤ M.mass x * N := mul_nonneg ENNReal.toReal_nonneg hN.le
+  let i : Label n := ⟨⌊M.mass x * N⌋₊, (Nat.floor_lt hn).mpr (by
+    simpa [N,population] using (mul_lt_mul_of_pos_right (M.mass_lt_one x) hN))⟩
+  have hc : M.mass x ∈ Ico (i.val / N) ((i.val + 1 : ℝ) / N) :=
+    ⟨(div_le_iff₀ hN).mpr (Nat.floor_le hn), (lt_div_iff₀ hN).mpr (Nat.lt_floor_add_one _)⟩
+  have hw (y) : ({y | M.mass y = M.mass x}.indicator (1 : Point d → ℝ)) y ≤
+      historicalMassBin M n i y := by
+    by_cases h : M.mass y = M.mass x
+    · have hy : y ∈ M.mass ⁻¹' Ico (i.val / N) ((i.val + 1 : ℝ) / N) := by rw [mem_preimage,h]; exact hc
+      rw [historicalMassBin,indicator_of_mem hy,indicator_of_mem (show y ∈ {y | M.mass y = M.mass x} from h)]
+    · rw [indicator_of_notMem (show y ∉ {y | M.mass y = M.mass x} from h)]
+      exact indicator_nonneg (fun _ _ => zero_le_one) _
+  apply Finset.le_sup'_of_le _ (Finset.mem_univ i)
+  exact add_le_add (div_le_div_of_nonneg_right (Finset.sum_le_sum fun _ _ => hw _) hN.le)
+    (div_le_div_of_nonneg_right (Finset.sum_le_sum fun _ _ => hw _) hN.le)
+
+/-- Alternative G4.19 from G4.15. The horizon constant is the one in G3.10. -/
+theorem lpNorm_scaled_historicalAtomMaximum_le_bins (M : Model d) (n p : ℕ)
+    (hp : 0 < p) {H : ℝ} (hH : 0 ≤ H) :
+    let N := population n
+    let A := fun ω => sqrt N * historicalAtomMaximum M n ⌈N*H⌉₊ ω
+    MemLp A p (runLaw M.toSamplerData n) ∧ lpNorm A p (runLaw M.toSamplerData n) ≤
+      historyConcentrationConstant M H * (2 + log N + p) / sqrt N := by
+  intro N A
+  let J := ⌈N*H⌉₊
+  let X := fun ω => Finset.univ.sup' Finset.univ_nonempty
+    (fun i => recordMean M n ω J (historicalMassBin M n i))
+  have hN : 0 < N := by unfold N population; positivity
+  have hb (i : Label n) (x) : historicalMassBin M n i x ≤ 1 := by
+    unfold historicalMassBin
+    exact indicator_le_self' (fun _ _ => zero_le_one) _
+  obtain ⟨hx,hbnd⟩ := recordMean_family_lpNorm_le M n J p hp hH le_rfl (historicalMassBin M n)
+    (fun _ => measurable_one.indicator (M.measurable_mass measurableSet_Ico))
+    (fun _ => indicator_nonneg (fun _ _ => zero_le_one)) hb (integral_historicalMassBin_le M n)
+  have hd (ω) : ‖A ω‖ ≤ (sqrt N • X) ω := by
+    have hn : 0 ≤ historicalAtomMaximum M n J ω := by
+      rw [historicalAtomMaximum_eq_recordedMassMax]
+      exact Finset.le_sup'_of_le _ (Finset.mem_univ (.inl 0))
+        (recordMean_nonneg M n ω J (indicator_nonneg (fun _ _ => zero_le_one)))
+    rw [Real.norm_eq_abs,abs_of_nonneg (show 0 ≤ A ω from mul_nonneg (sqrt_nonneg _) hn)]
+    exact mul_le_mul_of_nonneg_left (historicalAtomMaximum_le_binMax M n J ω) (sqrt_nonneg _)
+  refine ⟨(hx.const_smul (sqrt N)).mono'
+    ((measurable_historicalAtomMaximum M n J).const_mul _).aestronglyMeasurable
+    (ae_of_all _ hd), (lpNorm_mono_real (hx.const_smul (sqrt N)) hd).trans ?_⟩
+  rw [lpNorm_const_smul,coe_nnnorm,Real.norm_eq_abs,abs_of_nonneg (sqrt_nonneg _)]
+  apply (mul_le_mul_of_nonneg_left hbnd (sqrt_nonneg N)).trans_eq
+  rw [show (Fintype.card (Label n) : ℝ) = N by simp [Label,N,population]]
+  change sqrt N * (2 * _ * (1 / N) + _ * 1 / N * (log N + p)) = _
+  have hs := sqrt_pos.mpr hN
+  field_simp
+  rw [sq_sqrt hN.le]
+  ring
+
+/-- Uniform G4.19 constant from the shell bins, for use in the word recursion. -/
+def historicalBinMomentBound (M : Model d) (H : ℝ) (p : ℕ) : ℝ :=
+  historyConcentrationConstant M H * ((2+p)/sqrt 2 + 2/exp 1)
+
+theorem lpNorm_scaled_historicalAtomMaximum_uniform_bins (M : Model d) (n p : ℕ)
+    (hp : 0 < p) {H : ℝ} (hH : 0 ≤ H) :
+    let N := population n
+    lpNorm (fun ω => sqrt N * historicalAtomMaximum M n ⌈N*H⌉₊ ω) p (runLaw M.toSamplerData n) ≤
+      historicalBinMomentBound M H p := by
+  intro N
+  have hN : 0 < N := by unfold N population; positivity
+  have hN₂ : 2 ≤ N := by unfold N population; linarith [Nat.cast_nonneg (α := ℝ) n]
+  have hs := sqrt_pos.mpr hN
+  have hlog := Real.log_le_sub_one_of_pos (div_pos hs (exp_pos 1))
+  rw [Real.log_div hs.ne' (exp_pos 1).ne', Real.log_exp, Real.log_sqrt hN.le] at hlog
+  have hb : log N/sqrt N ≤ 2/exp 1 := (div_le_iff₀ hs).mpr (by
+    rw [show 2/exp 1 * sqrt N = 2*(sqrt N / exp 1) by ring]
+    linarith only [hlog])
+  have hv := div_le_div_of_nonneg_left (by positivity : 0 ≤ 2 + (p:ℝ))
+    (sqrt_pos.mpr (by norm_num : (0:ℝ)<2)) (sqrt_le_sqrt hN₂)
+  refine (lpNorm_scaled_historicalAtomMaximum_le_bins M n p hp hH).2.trans ?_
+  rw [mul_div_assoc, historicalBinMomentBound]
+  apply mul_le_mul_of_nonneg_left _ (exp_pos _).le
+  rw [add_right_comm, add_div]
+  exact add_le_add hv hb
+
+/-- The root-population scaled maximal shell atom vanishes in every positive
+integer moment, without any hypothesis about ties among recorded positions. -/
+theorem tendsto_lpNorm_scaled_historicalAtomMaximum_bins (M : Model d)
+    (p : ℕ) (hp : 0 < p) {H : ℝ} (hH : 0 ≤ H) :
+    Tendsto (fun n => lpNorm (fun ω => sqrt (population n) *
+      historicalAtomMaximum M n ⌈population n*H⌉₊ ω) p (runLaw M.toSamplerData n)) atTop (𝓝 0) := by
+  have hN : Tendsto population atTop atTop :=
+    tendsto_atTop_add_const_right atTop (2 : ℝ) tendsto_natCast_atTop_atTop
+  have hlog : Tendsto (fun n => log (population n)/sqrt (population n)) atTop (𝓝 0) := by
+    simpa [Real.sqrt_eq_rpow,Function.comp_def] using
+      (isLittleO_log_rpow_atTop (r := 1/2) (by norm_num)).tendsto_div_nhds_zero.comp hN
+  have hc : Tendsto (fun n => (2+(p:ℝ))/sqrt (population n)) atTop (𝓝 0) :=
+    Tendsto.const_div_atTop (tendsto_sqrt_atTop.comp hN) _
+  refine squeeze_zero (fun _ => lpNorm_nonneg)
+    (fun n => (lpNorm_scaled_historicalAtomMaximum_le_bins M n p hp hH).2) ?_
+  simpa only [← add_div,← mul_div_assoc,add_left_comm,add_assoc,add_zero,mul_zero] using
+    (hlog.add hc).const_mul (historyConcentrationConstant M H)
+
+end NestedSampling

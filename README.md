@@ -2,6 +2,10 @@
 
 Nested sampling estimates the evidence $Z = \int L(x)p(x)\,dx$ by repeatedly removing the lowest-likelihood live particle and replacing it with a new one. This repository proves in Lean 4 how the errors in the evidence estimate, averages over the live population and the prior mass at the cutoff fluctuate **together** when replacements use a fixed number of Metropolis attempts. The main theorem is `NestedSampling.generalJointCLT`. [Read the theorem and its proof](Solution.lean#L17)
 
+The literature review compares the sampler with last-particle splitting, Fleming–Viot systems and branching systems with extreme selection. It also derives a fixed-level survival estimate and the leading covariance between two live labels. [Particle systems with killing and selection](PARTICLE_SYSTEMS_LITERATURE_REVIEW.md)
+
+An analytical consequence of the joint CLT is that finite Gaussian Metropolis replacement strictly increases clock variance above the ideal Poisson benchmark. The excess equals twice the integrated parent–child covariance of the clock response. [Proof and Gaussian check](CLOCK_VARIANCE_EXCESS.md)
+
 ## The sampler and the theorem
 
 Start with $N$ independent particles from the prior. At each deletion, break ties by a fresh random ordering, choose a surviving particle uniformly, and make exactly $T \ge 1$ Gaussian random-walk Metropolis attempts under the likelihood constraint. A rejected proposal consumes an attempt and retains the current position. The proof uses the law of this finite sampler, including the dependence introduced by starting each replacement from a survivor. [Sampler definitions](model/Challenge.lean#L163) · [Conditional replacement law](MetropolisBirth.lean)
@@ -11,6 +15,18 @@ The theorem applies in dimension $d \ge 2$ to a positive, normalized $C^2$ prior
 - **Joint path limit.** Fix a horizon $H \ge 0$ and measure time in units of $N$ deletions. Center the observations at their deterministic limits and multiply by $\sqrt{N}$. As $N$ grows, the raw vector converges in distribution in the Skorokhod $J_1$ topology. Its polygonal interpolation converges in distribution in the uniform topology. A single continuous, centered Gaussian law describes the historical records, moving cuts, live averages, current and revealed cutoff masses, their logarithmic clocks, and completed evidence. The function `limitCov` gives the covariance between any two coordinates at any two times. [Path theorem](FullObservationPathLimit.lean) · [Gaussian law](FullObservationGaussian.lean)
 - **Moments and bias.** Both path versions satisfy convergence of supremum moments and mixed moments at finitely many observation times. On the original observation scale, the bias is $o(N^{-1/2})$ uniformly in time, and $N$ times the covariance converges to `limitCov` uniformly over pairs of times. The proof also bounds the errors in the live, mass and clock approximations on the sampler’s own probability space. [Path moments](FullObservationMoments.lean) · [Observation moments](model/Challenge.lean#L734) · [Companion estimates](model/Challenge.lean#L774)
 - **Evidence at the stopping time.** The total estimate is the weighted sum of discarded likelihoods plus the remaining weight times the post-replacement live likelihood mean. The theorem gives the joint fluctuations of both components and their total. For a tolerance $\delta>0$, the sampler stops at the first event where the live remainder is strictly less than $\delta$ times the discarded sum. If $H$ exceeds the deterministic crossing time $t_\delta$, the stopping index divided by $N$ converges in probability to $t_\delta$, and the reported total, centered at $Z$ and scaled by $\sqrt{N}$, has the Gaussian limit of the evidence coordinate at that time. [Estimator and stopping rule](model/Challenge.lean#L217) · [Joint evidence limit](ExtendedEvidencePathLimit.lean) · [Stopping theorem](StoppingPath.lean#L206)
+
+## Broader kernels, priors and likelihoods
+
+Import `ParticleExtensions` for the **joint finite-dimensional limit of strict threshold reports, marked totals and records** on the smooth model. A fixed ordered list of prior-reversible proposals and bounded Borel marks suffice. At each level $0\le b<H$ the four reports are the capped clearance time, product survival estimate, conditional mean and unnormalised marked mass. Completed totals use exact deletion weights and may include time $H$. One Gaussian law gives all cross-covariances and all mixed moments of the scaled errors. [Joint theorem](ParticleJointLaw.lean) · [Public example](research/particle-landscape/CheckExtensions.lean) · [Variance and genealogy](research/particle-landscape/next-session.md)
+
+**A single run with logged seed labels gives covariance estimates for the four threshold reports.** Each child inherits its seed’s initial family even when it moves. [The two-time theorem](ParticleGenealogy.lean) controls the raw and fitted family products uniformly for finite lists of bounded Borel marks. [The threshold theorem](ParticleGenealogicalInference.lean) gives consistency for the limiting and actual scaled covariance matrices and a standard-normal pivot for every contrast with positive limiting variance. [The readout](ParticleThresholdLog.lean) uses event indices, observed live means, family counts and marked family sums.
+
+**A positive semidefinite fit includes completed marked totals.** [`jointGenealogicalCovariance`](ParticleG3Covariance.lean) gives uniform row $L^2$ consistency on the full time square for moving cuts and completed totals. [`jointGenealogicalInference`](ParticleG3Inference.lean) covers mixed lists of capped strict reports and signed totals, with a [logged-array formula](ParticleG3Log.lean). For the Gaussian walk the same seed history gives [evidence](ParticleG3Evidence.lean) and [posterior](ParticleG3Posterior.lean) standard errors at fixed horizons and the first uncapped strict stop. [Estimator and proof](research/particle-landscape/inference.md)
+
+Import `KernelExtension` for two extensions. On the original smooth model, the joint path CLT for **records and moving cuts** permits any fixed ordered list of prior-reversible Markov proposals. Every attempt uses the strict cut and a rejection consumes the attempt. One Gaussian law gives both path limits and the moment conclusions. The factors need not commute. [Path theorem](RefreshRecordCutMoments.lean) · [Fixed bounded Borel records](RefreshRecordPathCLT.lean)
+
+For **records of bounded measurable tests**, the target prior can be the image of the smooth prior under a measurable map that preserves likelihood ranks and has a measurable right inverse. On standard Borel targets the moves may be any fixed list reversible for the target prior. Examples include a half-line prior with infinite second moment and, with independent prior redraws, a singular planar prior with a jump in the likelihood. The record theorem uses an auxiliary smooth model and excludes likelihood levels of positive prior probability. The full joint result for live coordinates, clocks, evidence and stopping under these extensions remains open. [Target theorem](RankKernels.lean) · [Heavy tail](RankHeavyTail.lean) · [Singular example](RankRedraw.lean) · [Scope and proof](KernelExtension.lean)
 
 ## How the proof fits together
 
@@ -85,14 +101,18 @@ The Gaussian replay compares observed and predicted stopping fluctuations and me
 With the Lean toolchain manager `elan` installed, run these commands from the repository root. The project pins Lean and Mathlib to version 4.35.0.
 
 ```sh
-lake build Solution PosteriorInference
+lake build Solution PosteriorInference ParticleExtensions
 lake env lean --stdin <<'LEAN'
 import Solution
 import PosteriorInference
+import ParticleExtensions
 #check NestedSampling.generalJointCLT
 #check NestedSampling.exists_jointStoppedEvidence_clt
 #check NestedSampling.reportedPosterior_nonconstant_standardNormal
+#check ParticleReview.jointGenealogicalCovariance
+#check ParticleReview.jointGenealogicalInference
 #print axioms NestedSampling.generalJointCLT
+#print axioms ParticleReview.jointGenealogicalInference
 LEAN
 ```
 

@@ -18,7 +18,8 @@ variable {d m : ℕ}
 def wordRecordMomentBound (M : Model d) (H : ℝ) (m k : ℕ) : ℝ :=
   let a := wordOrbitDriftCoefficient H * H
   Real.exp a * ((fullWordEntropyConstant M m * wordSourceChainConstant M H) *
-    (((k:ℝ)+1)^2+2*((k:ℝ)+1)*a+a^2+a)+wordOrbitDriftErrorBound H)
+    (((k:ℝ)+1)^2+2*((k:ℝ)+1)*a+a^2+a)+
+    H * (historicalBinMomentBound M H 2 + 3/Real.sqrt 2))
 
 /-- The supremum covers all real parameters and the entire original row polygon.
 The leaves may be arbitrary deterministic Borel tests in the unit envelope. -/
@@ -31,7 +32,8 @@ theorem wordOrbitRecord_uniform [NeZero m] (M : Model d) {F : Fin m → Point d 
   have bpos : 0 ≤ wordOrbitDriftCoefficient H := by unfold wordOrbitDriftCoefficient; positivity
   have Bpos := mul_nonneg ((zero_le_one.trans (one_le_fullWordEntropyConstant M m)))
     (wordSourceChainConstant_nonneg M hH)
-  obtain ⟨hm,he⟩ := wordOrbitDriftError_moments M n hH
+  obtain ⟨hm,he⟩ := wordOrbitDriftError_moments_bins M n 2 (by decide) hH
+  norm_num only [Nat.cast_ofNat] at hm he
   exact wordOrbitRecord_moment_of_recursion M hF hb n hH bpos Bpos (lpNorm_nonneg.trans he)
     _ hm he (wordOrbitDriftError_nonneg M n hH) (fun j => wordOrbitSource_uniform M hF hb j n hH)
     (fun j ω _ ht => intervalIntegrable_wordOrbitRecord M hF hb j n ω ht.1)
