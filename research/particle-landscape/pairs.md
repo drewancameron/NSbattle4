@@ -37,7 +37,7 @@ For $t>0$ divide the unit-mark curve by its observed value at zero. [The normali
 4. Write $D_s=\mu_s(w_s^f w_s^g)$. The [deterministic product rule](../../ParticleG4Diagonal.lean) gives $D_l+\int_l^t D_s\,ds=\mu_t(fg)+\int_l^t d_s^t(f,g)\,ds$. Both orientations matter for an ordered schedule. After [terminal transfer](../../ParticleG4Terminal.lean) and [the row moment upgrade](../../ParticleG4Upgrade.lean), subtract the diagonal. The fixed-reset result is `splitPairs_fixed`.
 5. The marked weights may have either sign. Add a constant $c$ with $f(x)g(y)+c\ge0$. Every later reset refines the earlier families, so this shifted statistic and the unit statistic are antitone. [Finite brackets](../../ParticleG4Uniform.lean) and [continuity](../../ParticleG4Target.lean) control each supremum. Subtract $c$ times the unit curve. This gives uniformity over reset time for a fixed terminal time.
 
-**Predictions that would falsify the formula.** Under ideal refresh with a logged unused seed the density is $2$ for unit marks, by the ideal uniform victim calculation in [G1](genealogy.md). Under the identity kernel it is $2e^{t-s}$, with integral $2(e^t-1)$. For the [rank reflection](splitting.md) at $t=\log 2$ the predicted integral is about $1.25833$, below $2\log 2$. Compare empirical split histograms with *integrals over bins*, since a pointwise density theorem at a shrinking bandwidth would be stronger. A reverse traversal computes the counts in linear time for fixed marks. Start with each final mark in its own slot. At a reversed birth of slot $i$ from $p$, accumulate the two cross products of their current descendant sums in that event's bin, add slot $i$'s sums to slot $p$ and reset $i$ to zero. A pair is counted exactly once. This needs both the victim and the seed.
+**Predictions that would falsify the formula.** Under ideal refresh with a logged unused seed the density is $2$ for unit marks, by the ideal uniform victim calculation in [G1](genealogy.md). Under the identity kernel it is $2e^{t-s}$, with integral $2(e^t-1)$. For the [rank reflection](splitting.md) at $t=\log 2$ the [limiting integral](../../ParticleMirrorWindow.lean) is $151/120$, below $2\log 2$. Compare empirical split histograms with *integrals over bins*, since a pointwise density theorem at a shrinking bandwidth would be stronger. A reverse traversal computes the counts in linear time for fixed marks. Start with each final mark in its own slot. At a reversed birth of slot $i$ from $p$, accumulate the two cross products of their current descendant sums in that event's bin, add slot $i$'s sums to slot $p$ and reset $i$ to zero. A pair is counted exactly once. This needs both the victim and the seed.
 
 ## What survives after conditioning on different families?
 
@@ -65,7 +65,7 @@ c++ -O3 -std=c++17 research/particle-landscape/pairs.cpp -o /tmp/ns-pairs
 /tmp/ns-pairs > /tmp/ns-pairs.csv
 ~~~
 
-The [data](pairs.csv) use 10,000 runs per population and mechanism at $t=\log 2$, with fresh uniform deletion ties and uniform survivor seeds. The four quarters use endpoints $\lfloor Njt/4\rfloor$ for $j=0,\ldots,4$. For the mirror the predicted integral in the last $u$ units is $u+D(u)+\int_0^u D(v)dv$ using [the proposed reflection calculation](splitting.md#a-a-reversible-move-below-the-poisson-variance). For copying it is $2(e^u-1)$. Predictions are population limits. All reported Monte Carlo errors are sample standard deviations across runs divided by the square root of the replicate count. Random streams may vary between C++ libraries.
+The [data](pairs.csv) use 10,000 runs per population and mechanism at $t=\log 2$, with fresh uniform deletion ties and uniform survivor seeds. The four quarters use endpoints $\lfloor Njt/4\rfloor$ for $j=0,\ldots,4$. For the mirror the [limiting integral](../../ParticleMirrorProfile.lean) in the last $u$ units is $u+D(u)+\int_0^u D(v)dv$ using [the reflection formula](splitting.md#a-a-reversible-move-below-the-poisson-variance). For copying it is $2(e^u-1)$. Predictions are population limits. All reported Monte Carlo errors are sample standard deviations across runs divided by the square root of the replicate count. Random streams may vary between C++ libraries.
 
 | Mechanism and sample | First quarter | Second | Third | Last |
 |---|---:|---:|---:|---:|
@@ -74,7 +74,7 @@ The [data](pairs.csv) use 10,000 runs per population and mechanism at $t=\log 2$
 | Copy, proposed limit | 0.6364 | 0.5352 | 0.4500 | 0.3784 |
 | Mirror, 64 | 0.2787 | 0.3381 | 0.3663 | 0.3610 |
 | Mirror, 1,024 | 0.2626 | 0.3204 | 0.3471 | 0.3508 |
-| Mirror, proposed limit | 0.2574 | 0.3152 | 0.3396 | 0.3461 |
+| Mirror, proved limit | 0.2574 | 0.3152 | 0.3396 | 0.3461 |
 
 The mechanisms reverse the direction of the split profile. At $N=1024$ the mirror discrepancies are still about **10 to 25** estimated Monte Carlo standard errors. All four are smaller than at $N=64$. The [larger experiment](rates-and-diagnostics.md#held-out-mirror-check) compares corrections at three terminal levels and retains the paired quarters through $N=16384$.
 

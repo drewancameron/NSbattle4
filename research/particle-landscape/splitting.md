@@ -2,9 +2,9 @@
 
 [Research map](README.md) · [Lean handoff](next-session.md)
 
-Research note, 21 December 2026. This extends the [December review](../../PARTICLE_SYSTEMS_LITERATURE_REVIEW.md). Lean now verifies the [scalar reflection integrals](../../ParticleMirrorIntegral.lean) and [slope change](../../ParticleMirrorRight.lean) given the orbit responses. Identification with the sampler and the other proposals remain open. Paper locators use the linked full texts, including author versions when numbering varies.
+Research note, 22 December 2026. This extends the [December review](../../PARTICLE_SYSTEMS_LITERATURE_REVIEW.md). Lean proves both counterexamples in A and B. Import [`ParticleExtensions`](../../ParticleExtensions.lean) and open `ParticleReview`. [Public examples](CheckExtensions.lean) include the separate [two-death row](#two-deaths-in-lean). Part C gives the [sharp width criterion](#growing-batches-in-lean) and a [fixed Borel counterexample](#why-wider-batches-can-have-a-bias). Paper locators use the linked full texts, including author versions when numbering varies.
 
-The most useful distinction is the conditional law of a child. Exact conditional draws give the ideal Poisson benchmark. Continuing an independent path from a crossing gives a committor variance. A fixed number of attempts from a static survivor can give **either sign** relative to the ideal variance, even under detailed balance. Two testable calculations below separate these mechanisms. A third proposal gives a way to state a batch theorem without confusing deterministic time change with additional noise.
+The most useful distinction is the conditional law of a child. Exact conditional draws give the ideal Poisson benchmark. Continuing an independent path from a crossing gives a committor variance. A fixed number of attempts from a static survivor can give **either sign** relative to the ideal variance, even under detailed balance. The two examples below separate these mechanisms. A third proposal gives a way to state a batch theorem without confusing deterministic time change with additional noise.
 
 ## What already overlaps
 
@@ -27,7 +27,7 @@ A practical reason to study that final distinction is [Prathaban et al. (2026)](
 
 ## A. A reversible move below the Poisson variance
 
-**Proposed first theorem.** Fix any smooth model $M$ with $T=1$. There exists a prior-reversible schedule $S$ such that, simultaneously for every $0<b\le\log 2$, with $C_b=\mathbf1_{\{z<e^{-b}\}}$,
+**[Proved in Lean](../../ParticleMirrorVariance.lean).** In `reflection_below_poisson`, fix any smooth model $M$ with $T=1$. There exists a prior-reversible schedule $S$ such that, simultaneously for every $0<b\le\log 2$, with $C_b=\mathbf1_{\{z<e^{-b}\}}$,
 
 $$
 0<\operatorname{refreshXiCov}(M,S.\mathrm{moves},b,C_b,b,C_b)
@@ -35,60 +35,60 @@ $$
 \quad D(u)=\tfrac32e^u-\tfrac25e^{2u}-\tfrac1{10}e^{-3u}-1.
 $$
 
-This is a statement about the **moving cut of one**. The [scheduled record and cut theorem](../../RefreshRecordCutMoments.lean) then gives convergence of its scaled variance on the original row laws `runLaw M.toSamplerData n`, $N=n+2$. One can use the deterministic test $C_b$ at time $b$ as well. Further transfers would give the same limiting clock variance via [the scheduled companions](../../RefreshConclusion.lean) or give the variance coefficient $a^2[D(b)+\int_0^bD]$ for the capped fixed-level survival estimate by [the proved inversion](../../ParticleClearance.lean) once the kernel and covariance are identified. The benchmark $b$ compares particles at fixed $b$, with a population limit first.
+Write $V(b)$ for the displayed covariance and $a=e^{-b}$. The [population limits](../../ParticleMirror.lean) use the original law `runLaw M.toSamplerData n`, $N=n+2$, at each fixed $b$. The variance of the root-$N$ moving cut of one tends to $V(b)$. So does $N$ times the actual variance of the historical record at $b$ on the fixed test $C_b$. For $H>b$, put $K=\lfloor NH\rfloor$ and $J_H=\min(J,K)$, using $K$ on a miss. Equality of the maximum rank to $a$ still counts as a failure. Then $N\operatorname{Var}(J_H/N)\to V(b)$ and $N\operatorname{Var}((1-1/N)^{J_H})\to a^2 V(b)$. These limits also hold at $b>\log 2$ with $V(b)=F_+(b)-b$, implemented as `mirrorRightTotal b - b` from the [right formula](rates-and-diagnostics.md#where-the-slope-changes). For $0<b\le\log 2$ the [two clearance limits](../../ParticleMirrorUncappedVariance.lean) hold with $J$ itself. The count capped at $N^2$ equals $J$ almost surely in this range. The general scheduled [physical log-clock comparison](../../RefreshConclusion.lean) remains open.
 
-**Physical realization.** Use target $E=[0,1)$, likelihood $1-z$ and the Borel involution $R(0)=0$, $R(z)=1-z$ for $z>0$. Reflection preserves uniform probability and yields a reversible deterministic kernel. Extend the quantile map by zero outside $E$. Apply [quantile_record_clt](../../RankKernels.lean) with this target and [realizes_kernel_map](../../RankBalance.lean) to obtain a smooth-space lift whose attempted rank is $R(z)$ a.s. at **every** start. This handles the mass-zero endpoint without silently introducing rank one. On rank tests, the strict step accepts the reflection precisely when $R(z)<r_s=e^{-s}$, else keeps $z$. The existence quantifier should retain this action, in addition to reversibility. The lift is a mathematical benchmark requiring access to ranks, with no efficiency claim about unknown probabilities.
+**Physical realization.** Use target $E=[0,1)$, likelihood $1-z$ and the Borel involution $R(0)=0$, $R(z)=1-z$ for $z>0$. Reflection preserves uniform probability and yields a reversible deterministic kernel. Extend the quantile map by zero outside $E$. The [construction](../../ParticleMirrorKernel.lean) uses [quantile_record_clt](../../RankKernels.lean) with this target and [realizes_kernel_map](../../RankBalance.lean) to obtain a smooth-space lift whose attempted rank is $R(z)$ a.s. at **every** start. This handles the mass-zero endpoint without silently introducing rank one. On rank tests, the strict step accepts the reflection precisely when $R(z)<r_s=e^{-s}$, else keeps $z$. `mirrorSchedule_map` gives the pointwise attempted law and `mirrorProduct` gives this action for one attempt. The lift is a mathematical benchmark requiring access to ranks, with no efficiency claim about unknown probabilities.
 
-**Calculation.** Adapt the terminal support and **lower-time** integral equation of [EvidencePositiveEvolution](../../EvidencePositiveEvolution.lean) and [EvidencePositiveEquation](../../EvidencePositiveEquation.lean) to [ordered responses](../../RefreshBackward.lean). The [existing scheduled equation](../../RefreshBackwardEquation.lean) slices by the last time. To solve the pairs, slice by the first time. Strict support gives zero trace on each moving shell. Consequently the response $w_s=U_{s,b}C_b$ solves
+**Calculation.** The [first-time equation and uniqueness](../../ParticleMirrorUnique.lean) use the supported ordered response from [the scale comparison](../../ParticleScaleBand.lean). Terminal support on the strict cut removes the moving-shell trace. With $P_v$ the constrained step, the response $w_s=U_{s,b}C_b$ solves
 
 $$
  w_s=C_b+\int_s^b C_v P_v w_v\,dv.
 $$
 
-The bounded solution is unique by iterating the integral inequality with factorial decay. Its constrained mean equals one, by invariance or the pair integral below. Put $\delta=b-s$. Given the constrained uniform rank at $s$, the bad ranks $y\in[a,r_s)$ have distinct partners $1-y\in(1-r_s,1-a]$ up to null endpoints. For $\lambda=-\log y$, the pair swaps up to time $\lambda$, then only the low partner stays active and copies itself. At $\lambda$ the values on the bad and good sides are $0$ and $e^{b-\lambda}$. Solving backwards gives
+The bounded solution is unique by iterating the integral inequality with factorial decay. Its constrained mean equals one, by invariance or the pair integral below. Put $\delta=b-s$. For $0\le s\le b\le\log 2$, given the constrained uniform rank at $s$, the bad ranks $y\in[a,r_s)$ have distinct partners $1-y\in(1-r_s,1-a]$ up to null endpoints. For $\lambda=-\log y$, the pair swaps up to time $\lambda$, then only the low partner stays active and copies itself. At $\lambda$ the values on the bad and good sides are $0$ and $e^{b-\lambda}$. Solving backwards gives
 
 $$
 (w_s(y),w_s(1-y))=
 e^{b-\lambda}\big(\sinh(\lambda-s),\cosh(\lambda-s)\big).
 $$
 
-The remaining active ranks have response $e^{b-s}$ because the entire surviving orbit is good. For a pointwise verification at $a=1/2$, assign the self-paired rank $1/2$ response zero, since it fails the terminal test and never leaves itself. At other endpoints use the strict indicator and give zero to inactive ranks. With $u=\lambda-s$ each side of the pair has measure $e^{-u}du$, and the remaining mass is $2e^{-\delta}-1$. Summing the squares gives
+The remaining active ranks have response $e^{b-s}$ because the entire surviving orbit is good. For a pointwise verification at $a=1/2$, assign the self-paired rank $1/2$ response zero, since it fails the terminal test and never leaves itself. At other endpoints use the strict indicator and give zero to inactive ranks. The [pointwise formula](../../ParticleMirrorOrbit.lean) uses $(e^{b-s}-e^{b+s}y^2)/2$ for the bad rank while active, then zero, with the rest of $e^{b-s}$ assigned to its good partner. [`mirrorResponse`](../../ParticleMirrorResponse.lean) identifies it with the physical response even at exceptional ranks. The [pair integral](../../ParticleMirrorPairs.lean) and [two moments](../../ParticleMirrorMoment.lean) discard endpoints only after this identification. With $u=\lambda-s$ each side of the pair has measure $e^{-u}du$, and the remaining mass is $2e^{-\delta}-1$. Summing the squares gives
 
 $$
 1+D(\delta)=e^{2\delta}\left(2e^{-\delta}-1+
 \tfrac12\int_0^\delta e^{-u}(1+e^{-4u})\,du\right).
 $$
 
-The [definition of refreshXiCov](../../RefreshBackward.lean) gives the displayed candidate. Its derivative in $b$, minus one, factors with $x=e^b$ as
+The [definition of refreshXiCov](../../RefreshBackward.lean) gives the displayed variance, including $D(b)$ from initialization. For $0<b\le\log 2$ differentiate $V(b)=D(b)+\int_0^bD(u)\,du$, using the left derivative of $V$ at $\log 2$. With $x=e^b$ the gap from unit slope factors as
 $$
  D'(b)+D(b)-1=-\frac{(x-1)^3(6x^2+3x+1)}{5x^3}<0.
 $$
-The variance vanishes at zero and is positive thereafter because the response is nonconstant. This route only needs one scalar covariance. It avoids formalising a general operator positivity theorem first. The result is compatible with [strict excess for finite Gaussian random walks](../../CLOCK_VARIANCE_EXCESS.md), whose argument needs positivity. It also separates reversibility from the even-power hypothesis used for distance diagnostics by [Talbot & Prathaban, preprint, 14 December 2026](https://arxiv.org/abs/2612.23250).
+The [Lean sign proof](../../ParticleMirrorSigns.lean) uses $F(b)=V(b)+b$. It shows $1<F'(b)<2$ for the left formula on $0<b\le\log 2$ and applies the mean value theorem from zero. The result is compatible with [strict excess for finite Gaussian random walks](../../CLOCK_VARIANCE_EXCESS.md), whose argument needs positivity. It also separates reversibility from the even-power hypothesis used for distance diagnostics by [Talbot & Prathaban, preprint, 14 December 2026](https://arxiv.org/abs/2612.23250).
 
-**At the boundary.** The [shrinking-window study](rates-and-diagnostics.md#shrinking-window-at-log-2) extends the scalar pair formula to $t>\log 2$. The two formulas agree at $\log 2$, and the derivative of their difference there is $31/12$. The resulting finite-row prediction is a hypothesis.
+**Split profile and boundary.** Count ordered distinct terminal pairs in the same family with weight $1/(N-1)$, resetting labels after $\lfloor Nl\rfloor$ events. For fixed $0\le b\le\log 2$, [`mirrorSplit_uniform`](../../ParticleMirrorProfile.lean) gives $F(b-l)$ in row $L^2$ with the supremum over $l\in[0,b]$ inside the norm. The [density](../../ParticleMirrorDensity.lean) uses both orientations. For $b>\log 2$, the mixed pairs end at $-\log(1-e^{-b})$ and only copies contribute afterwards. The [two formulas](rates-and-diagnostics.md#shrinking-window-at-log-2) for the zero-reset limit agree at $F(\log 2)=151/120$. The [right derivative exceeds the left by $31/12$](../../ParticleMirrorWindow.lean). This differentiates the population limit. The shrinking-window prediction for row-dependent levels remains a hypothesis.
 
-**Two robustness checks.** For this example $J\le N^2$ almost surely when $a\ge1/2$. At a bad maximum $y$ a bad parent reflects below $y$ and a good parent either stays good or proposes strictly below $y$ on acceptance. The exceptional rank $1/2$ is a.s. absent. Each such maximum disappears in at most $N$ events, and each of the $N$ initial pairs contributes at most one bad rank. This argument is specific to reflection.
+**Two robustness checks.** For this example [`mirror_clearance_uniform`](../../ParticleMirrorClear.lean) gives $J\le N^2$ almost surely when $a\ge1/2$. At a bad maximum $y$ a bad parent reflects below $y$ and a good parent either stays good or proposes strictly below $y$ on acceptance. The exceptional rank $1/2$ is a.s. absent. Each such maximum disappears in at most $N$ events, and each orbit $\{z,R(z)\}$ of the $N$ initial ranks contributes at most one bad rank. Count failures at indices $0,\ldots,N^2-1$, returning $N^2$ if all checks fail. [`mirrorHit_first` and `mirrorHit_strict`](../../ParticleMirrorUncapped.lean) identify this count with the first success simultaneously at all such levels on each row. The equivalence $j<J\iff q_j\ge a$ holds for every completed index $j$, including $N^2$, where $q_j$ is the current maximum. The [comparison with $H=2$](../../ParticleMirrorUncappedVariance.lean) uses the eighth-moment bound on missing the fixed cap to transfer actual scaled variances.
 
-For any fixed $b$ in the stated interval, perturb the attempted kernel by an independent prior draw of probability $\epsilon$. The constrained kernel dominates $\epsilon r_s\mu_s$ on the whole horizon, where $\mu_s$ is the constrained prior. In the zero-trace series, comparing a word of length $k$ costs at most $2k\epsilon$ in supremum norm by telescoping. Thus the response changes by at most $2\epsilon\delta e^\delta$. Both means are one and both responses are bounded by $e^\delta$, so the limiting variance changes by at most $4\epsilon b(1+b)e^{2b}$. Choose $\epsilon$ after $b$ and before taking $N\to\infty$. This would yield a uniformly mixing example with the same strict sign at the chosen horizon.
+For any fixed $b$ in the stated interval, perturb the attempted kernel by an independent prior draw of probability $\epsilon$. The constrained kernel dominates $\epsilon r_s\mu_s$ on the whole horizon, where $\mu_s$ is the constrained prior. In the [supported series](../../ParticleMirrorMixResponse.lean), comparing a word of length $k$ costs at most $2k\epsilon$ in supremum norm by telescoping. Thus the response changes by at most $2\epsilon\delta e^\delta$. Both means are one and both responses are bounded by $e^\delta$, so the limiting variance changes by at most $4\epsilon b(1+b)e^{2b}$. Choose $\epsilon$ after $b$ and before taking $N\to\infty$. [`mirrorMix_below`](../../ParticleMirror.lean) proves the strict inequalities for all sufficiently small $\epsilon>0$ at that fixed $b$, with one minorization fraction $\epsilon e^{-b}$ over the whole horizon. Apply [`strictUnitRecord_variance`, `strictHitTime_variance` and `strictSurvival_variance`](../../ParticleMirrorPopulation.lean) with the resulting reversible schedule for the population limits. The uncapped argument above applies only to pure reflection.
 
 ## B. Finite-population bias even with a reversible prior redraw
 
-**Proposed theorem.** For every smooth $M$ with $T=1$, take row $n=0$ so $N=2$, [priorRedraw](../../RefreshPriorRedraw.lean), and the law `runLaw M.toSamplerData 0`. For every $0<a<1$ let $J=\inf\{k\ge0: S.\mathrm{currentMass}(0,\omega,k)<a\}$. Then $J$ is a.s. finite and
+**[Proved in Lean](../../ParticleRedrawRow.lean).** For any smooth $M$ with $T=1$, use row $n=0$ so $N=2$, the [`priorRedraw` schedule](../../RefreshPriorRedraw.lean) $S$ and the law `runLaw M.toSamplerData 0`. For every $0<a<1$ let $J=\inf\{k\ge0: S.\mathrm{currentMass}(0,\omega,k)<a\}$. By [`redrawHit_finite`](../../ParticleRedrawTail.lean), $J$ is almost surely finite. The theorem `redrawHit_bias` gives
 
 $$
  \mathbb E[2^{-J}]-a
  =a\left(\frac{1-a}{1+a}-\int_a^1\frac{e^{(x-a)/2}}{1+x}\,dx\right)>0 .
 $$
 
-The estimator uses the finite-population weight that is exactly unbiased under ideal replacement. For comparison, on centered functions at a deterministic cut $r\in(0,1)$ this attempted redraw acts as $(1-r)I$, hence fails the conditional-projection property in generalized AMS. This calculation diagnoses the finite-row failure directly. It says nothing about the sign at general $N$, or the leading order of the bias as $N$ grows.
+The ideal replacement result in the literature table uses the same finite-population weight. For comparison, on functions centred under the constrained prior at a deterministic cut $r\in(0,1)$ the strict one-attempt step acts as $(1-r)I$, hence fails the conditional-projection property in generalized AMS. The bias proof uses the physical transition directly. The sign at general $N$ and the leading order as $N$ grows remain open.
 
-**Proof route.** Sorted ranks $0\le x\le y<1$ have only one possible surviving rank $x$, including when $x=y$. If $y\ge a$, draw $u$ uniformly on $(0,1)$ independently and replace $y$ by $u$ if $u<y$, else by $x$. Two successive draws below $a$ clear the threshold if it has not already been cleared. Thus $\Pr(J>2m)\le(1-a^2)^m$. Let $W(x,y)$ be the expected discount starting at these ranks. It is one when $y<a$, and for $y\ge a$ satisfies
+**[Physical transition](../../ParticleRedrawTransition.lean).** Sorted ranks $0\le x\le y<1$ have only one possible surviving rank $x$, including when $x=y$. If $y\ge a$, draw $u$ uniformly on $(0,1)$ independently and replace $y$ by $u$ if $u<y$, else by $x$. Two successive draws below $a$ clear the threshold if it has not already been cleared. [`redrawHit_finite` and `redrawHit_tail`](../../ParticleRedrawTail.lean) give almost-sure clearance and $\Pr(J>2m)\le(1-a^2)^m$. The natural-number index has zero fallback on non-hit. The separate bound on the probability of remaining uncleared establishes that this fallback is null. Write $W(x,y)$ for the candidate expected discount starting at these ranks. It is one when $y<a$, and for $y\ge a$ satisfies
 
 $$
 2W(x,y)=(1-y)W(x,x)+\int_0^x W(u,x)\,du+\int_x^y W(x,u)\,du.
 $$
 
-The Bellman update has sup-norm contraction factor $1/2$. Verify the following bounded candidate by substitution, using right-hand values at $a$.
+The [Bellman proof](../../ParticleRedrawBellman.lean) verifies the following [bounded candidate](../../ParticleRedrawValue.lean) by substitution, using right-hand values at $a$.
 
 $$
  h(y)=1-\tfrac12e^{(y-a)/2},\qquad
@@ -99,29 +99,156 @@ Take $W(x,y)=h(y)$ for $x<a\le y$ and $W(x,y)=d(x)$ for $a\le x\le y$. Indeed $2
 $$
  a^2+2a\int_a^1 h(y)\,dy+2\int_a^1(1-x)d(x)\,dx.
 $$
-Integration by parts gives the asserted identity. Its integrand has log derivative $1/2-1/(1+x)<0$ before one, proving the strict sign. To avoid constructing a space of all bounded value functions in Lean, verify $W$ and iterate its conditional one-step equality to deterministic $m$. The remaining term is bounded by $2^{-m}\|W\|_\infty$. Use [the physical birth kernel](../../RefreshBirthKernel.lean), [the pushforward of mass](../../PriorMass.lean), and [the current mass index](../../RefreshRecords.lean). Define $J$ with a branch for no hit and prove the geometric tail before using ordinary natural powers.
+The [Lean evaluation](../../ParticleRedrawBias.lean) sets $y=1$ in the Bellman identity. The integral over the second initial rank is $2W(x,1)$ and the double integral is $4d(1)$. For $a<x<1$, $(1+x)(1+(a-x)/2)\ge 1+a$ and $1+(a-x)/2<e^{(a-x)/2}$. This makes the integrand in the bias formula strictly less than $1/(1+a)$. On the actual row, [iterate the discounted one-step equality](../../ParticleRedrawDiscount.lean) to deterministic $m$. The iterated expression is $2^{-\min(J,m)}+2^{-m}(W(X_m,Y_m)-1)$ for the sorted ranks at index $m$. Its expectation is constant, and bounded convergence gives the result. The initial pair has independent prior ranks.
 
-**A further corollary to target.** For infinite geometric weights $(1-q)q^{j-1}$ with $q=1/2$, integrate this inequality over likelihood thresholds $u\in(0,1)$ at mass $a=\pi(L>u)$. Monotone deletion likelihoods make the weighted tail sum of indicators exactly $q^{J}$, with zero assigned on non-hit. Tonelli would give a **strict upward bias in the infinite geometric evidence sum** under these hypotheses. This does not address finite exponential widths or the strict stopping report in the project.
+**[Infinite geometric evidence](../../ParticleRedrawEvidence.lean).** Put $a(u)=\pi(L>u)$, and let $D_j$ be the point deleted at event $j$, starting at one. Lean proves
+$$
+ \mathbb E\!\left[\sum_{j=1}^{\infty}2^{-j}L(D_j)\right]-M.\mathrm{evidence}
+ =\int_0^1\operatorname{redrawBias}(a(u))\,du>0.
+$$
+Monotone deletion likelihoods make the [weighted tail of indicators](../../ParticleRedrawGeometric.lean) equal to $2^{-J}$ on clearance and zero on non-hit. The [layer integral](../../ParticleRedrawLayer.lean) is bounded by one. [Fubini](../../ParticleRedrawArea.lean) allows a separate almost-sure statement at each fixed $u$. This leaves other populations, widths $e^{-(j-1)/N}-e^{-j/N}$, completed totals and the stopped report outside the claim.
 
 ## C. A batch theorem and the clock to use
 
-**Target, conjectural.** For each $N=n+2$ choose deterministic $1\le k=k_N<N$ with $k/N\to0$. Start with $N$ iid prior positions. At batch $j\ge1$ use a fresh independent uniform permutation to break ties when selecting the $k$ largest ranks, and let $q_j$ be the smallest rank among those deleted. Use the same remaining $N-k$ positions for all $k$ independent uniform parent choices with replacement, including boundary ties. Apply the same fixed prior-reversible schedule to each, with fresh independent noises, strict destination threshold $q_j$ and rejections retained. Keep survivors unchanged. This needs a **new product row law** for each batch, including the independent parent draws. Observing every $k$th sequential step would allow earlier children to become parents.
+**Batch law for the [sharp theorem](#growing-batches-in-lean).** For each $N=n+2$ choose deterministic $1\le k=k_N<N$ with $k/N\to0$. Start with $N$ iid prior positions. At batch $j\ge1$ use a fresh independent uniform permutation to break ties when selecting the $k$ largest ranks, and let $q_j$ be the smallest rank among those deleted. Use the same remaining $N-k$ positions for all $k$ independent uniform parent choices with replacement, including boundary ties. Apply the same fixed prior-reversible schedule to each, with fresh independent noises, strict destination threshold $q_j$ and rejections retained. Keep survivors unchanged. Each batch needs its own product law including all independent parent draws. Observing every $k$th sequential step would allow earlier children to become parents.
 
 Put $p=k/N$, $\Delta=-\log(1-p)$, $t_j=j\Delta$. For a bounded Borel test $f$ define $R^N_j(f)$ as the sum over initialization and all births through batch $j$ divided by $N$. Write $\mu_t=\pi(\cdot\mid z<e^{-t})$. Use the **discrete** centering
 $$
  R^{\circ}_j(f)=\pi f+p\sum_{i=1}^j\mu_{t_i} f .
 $$
-For every fixed $H\ge0$ and fixed finite list of bounded Borel tests, conjecture that the polygon of $\sqrt N(R^N_j-R^\circ_j)$ at $t_j$, including the first point past $H$ as needed, converges weakly in the uniform topology on $[0,H]$ to the same Gaussian record law given by [refreshXiCov](../../RefreshBackward.lean). Begin with fixed $k=2$ and then $k=o(\sqrt N)$. In the latter range, replacing this centering and clock by their sequential versions has uniformly negligible deterministic cost for bounded tests. Seek the full vanishing-fraction claim with the stated discrete centering only after controlling the new boundary terms.
+Fix a smooth model, a prior-reversible schedule and $H>0$. Interpolate $\sqrt N(R^N_j-R^\circ_j)$ linearly at times $t_j$, using the first point beyond $H$ when needed. Under $k/N\to0$, [`Growing.Wide.recordPathCLT_iff`](../../ParticleWideSharp.lean) proves that the following are equivalent.
+
+1. For every fixed finite list of bounded Borel marks, this polygon converges in law in the uniform topology on $[0,H]$ to the one-death centered Gaussian record law with covariance [`refreshXiCov`](../../RefreshBackward.lean).
+2. $k=O(\sqrt N)$.
+
+The implication from 2 to 1 includes $H=0$. At zero only initialization is visible, so the converse needs positive time. The converse concerns the whole class of fixed bounded Borel marks. A constant mark has identically zero discrete-centered fluctuation at every width.
 
 * **Fluid check.** Restricted to $z<e^{-t_j}$, $R^\circ_{j-1}$ has constant density $1+p\sum_{i<j,\ i\ge1}e^{t_i}=e^{t_{j-1}}$ against $\pi$, hence mass $1-p$. This is exactly the survivor fraction. The constrained prior at $t_j$ is invariant for every factor. Also $R^N_j(1)=1+jp$ exactly, so the continuous center $1+t_j$ would introduce a nonzero shift if $k/\sqrt N$ tends to a positive constant.
-* **Drift check.** At the batch cut the historical record must retain $N-k$ labels after tie correction. Rework [the rank identity](../../RefreshRank.lean) at this count. Normalize the surviving sum by $1-p$, then subtract the selected boundary term before propagating through the [ordered operator](../../RefreshOperator.lean). Control the error in replacing the discrete center by a constant-density measure on the random shell. Reversibility at the deterministic cut alone gives no bound on that error.
-* **Noise check.** Reveal the $k$ births one at a time with their parent distribution frozen. This keeps root-scale increments $O(N^{-1/2})$ even when $k\gg\sqrt N$. Prove convergence of summed brackets, initially at a fixed test, then bounded deterministic time curves. The deterministic factor $p/\Delta\to1$. The [scheduled innovation](../../RefreshInnovation.lean), [adaptive modulus](../../RefreshAdaptiveModulus.lean) and [bin estimate](../../RefreshBinBound.lean) need batch analogues under the new law. For $k=1$ check the exact row-law correspondence.
+* **Drift check.** The [rank identity](../../ParticleGrowingTrim.lean) uses $N-k$ survivors. The [drift bound](../../ParticleGrowingDrift.lean) removes the selected boundary term and controls the error of replacing the discrete center by a constant-density measure on the random shell. Invariance at the deterministic cut alone would leave this error uncontrolled.
+* **Noise check.** The [chronological filtration](../../ParticleGrowingReveal.lean) reveals the $k$ births one at a time with the parent pool frozen. This keeps root-scale increments $O(N^{-1/2})$ even for $k\gg\sqrt N$. The bracket is weighted by $p$ per batch and $p/\Delta\to1$. See [the proof below](#growing-batches-in-lean).
 * **A deterministic falsifier.** Even for ideal independent replenishment, mean log shrinkage per batch is $\sum_{i=0}^{k-1}1/(N-i)$ by exponential order spacings. At grid points $j k/N\to t$, the discrepancy from $j k/N$, multiplied by $\sqrt N$, tends to $tc/2$ when $k/\sqrt N\to c<\infty$. It diverges for $t>0$ and $k/\sqrt N\to\infty$ with $p\to0$. In contrast the discrepancy from $j\Delta$ is $O(1/N)$ before scaling on compact windows, by the monotone Riemann-sum error. These calculations concern the revealed batch cutoff. A hitting estimator also needs a within-batch convention.
-* **Practice experiment.** Pair ideal draws, one attempted prior redraw and the G0 Gaussian random walk at $T=4$. Compare $k=1,2,\lfloor\sqrt N\rfloor,\lfloor N^{2/3}\rfloor$ using common initial clouds at the same $N$, then a fixed half-population stress test outside the conjecture. Report mean shifts under both clocks, covariance of fixed strict cuts, maximal tie mass and time per likelihood call. Avoid adding adaptation until the fixed schedule passes.
+* **[Practice experiment](../../numerical/GROWING_BATCHES.md).** The paired study uses common initial clouds and independent subsequent streams for ideal draws, one attempted prior redraw and G0 with $T=4$. It compares widths $1,2,\lfloor\sqrt N\rfloor,\lfloor N^{2/3}\rfloor$ and a half-population stress test.
+
+### Growing batches in Lean
+
+**Use `Growing.Wide.RootBound K` for $k=O(\sqrt N)$.** Import `ParticleExtensions` and open `ParticleReview`. Open `ParticleReview.Growing` for the shorter names below. For `K : ∀ n, Growing.Width n`, the actual width on row $n$ is `Growing.width (K n)`, equal to the code plus one. This covers exactly $1\le k<N=n+2$. Take a smooth model, a fixed prior-reversible schedule, a fixed $H\ge0$ and any finite list of fixed bounded Borel marks. Write `hwBound` for `Growing.Wide.RootBound K`, `hw` for $k/\sqrt N\to0$ and `hp` for $k/N\to0$. [Examples](CheckExtensions.lean) · [Proof plan](../../ParticleWideSharp.lean)
+
+| Range | Result |
+|---|---|
+| Every admissible width | The [row](../../ParticleGrowingRow.lean), [selection](../../ParticleGrowingSelectionOrder.lean), [conditional product](../../ParticleGrowingBirth.lean), [strict rank](../../ParticleGrowingTrim.lean) and [grid recursion](../../ParticleGrowingSource.lean) retain all multiplicities. |
+| $k\le N/2$ eventually | The [scaled historical atom](../../ParticleGrowingBinBound.lean) vanishes. The [quadratic drift approximation](../../ParticleGrowingError.lean) keeps the signed prior strip and the empirical test at the realized cut. |
+| $k/N\to0$ | The [conditional bracket](../../ParticleGrowingBracketLimit.lean) converges uniformly over completed prefixes. [`Growing.generalDrivingNoise_vector_clt`](../../ParticleGrowingDriving.lean) includes initialization. The [record polygons are tight](../../ParticleGrowingPolygonTightness.lean). |
+| $k=O(\sqrt N)$ | [`Growing.Wide.recordPathCLT S hrev K hwBound hH f hf bf`](../../ParticleWidePathLaw.lean) gives the discrete-centered polygon and the one-death sampler a common Gaussian law. The batch polygon has all mixed evaluation and supremum moments. The ratio $k/\sqrt N$ may oscillate. |
+| $k/N\to0$, $k/\sqrt N$ unbounded | [`Growing.Wide.scalar_failure`](../../ParticleWideBias.lean) gives, for each $H>0$, one fixed mark and one $t\in(0,H]$ with no mean-zero weak limit. |
+| $k/\sqrt N\to0$ | [`Growing.recordPathCLT S hrev K hw hH f hf bf`](../../ParticleGrowingPathLaw.lean) gives one Gaussian law for the discrete-centered polygon, the continuous-fluid-centered record and the one-death sampler. Both batch versions have all mixed evaluation and supremum moments. |
+
+[`Wide.critical` and `Wide.supercritical`](../../ParticleWideExample.lean) give explicit examples on opposite sides of the criterion. Actual widths are $1+\lfloor\sqrt n\rfloor$ and $1+\lfloor\sqrt n\rfloor\lfloor n^{1/4}\rfloor$. For the first, the ratio tends to one. For the second, the ratio tends to infinity while the fraction tends to zero. [`critical_recordLimit` and `supercritical_failure`](../../ParticleWideSharp.lean) apply for any fixed prior-reversible schedule, with positive $H$ required for failure.
+
+For a slower growing sequence, [`fourthRoot`](../../ParticleGrowingExample.lean) takes $k=1+\lfloor n^{1/4}\rfloor$ and proves both $k\to\infty$ and `hw`. For $k=1$, [`singleNoise_preserving`](../../ParticleGrowingSingleLaw.lean) and [`live_single`](../../ParticleGrowingSingle.lean) give exact agreement under the projection to the unique child block, including each tie and rejection. [`recordAt_single`](../../ParticleGrowingSingleClock.lean) identifies the raw batch polygon at time $t$ with the scheduled record at $t/(N\Delta)$. This change of time is needed even at width one.
+
+**Which births count.** At batch $j+1$, the history includes the initial sample, $j$ complete events and one new order. The smallest deleted mass is `threshold S k ω j`. Write $\beta_j$ for the [uniform average](../../ParticleGrowingPrediction.lean) of the walk from all $N-k$ survivors, including tied survivors. The [child history](../../ParticleGrowingHistory.lean) at slot $i$ adds the first $i$ full blocks. The next innovation
+$$
+ \eta_{j,i}(f)=f(B_{j+1,i})-\beta_j f
+$$
+has [conditional mean zero and cross moment](../../ParticleGrowingInnovation.lean) $\beta_j(fg)-\beta_j f\,\beta_j g$. After scaling its magnitude is at most $2\|f\|_\infty/\sqrt N$ independently of $k$. Summation through batch $J$ counts exactly $Jk$ terms by [`childBracket_sum`](../../ParticleGrowingChildInnovation.lean). The prior term is separate. The [driving proof](../../ParticleGrowingDrivingBirth.lean) allows different terminal times and uniformly time-continuous bounded Borel test curves. Initialization may use a separate square-integrable test in each coordinate.
+
+**From the grid to paths.** At the right endpoint the previous [discrete center](../../ParticleGrowingFluid.lean) assigns mass $1-p$ to the strict cut. On every run the actual strict historical count exceeds $N-k$ at level $a$ exactly when $q_{j+1}<a$. At $a=q_{j+1}$ add just the surviving ties to recover the predictor. The [source maximum](../../ParticleGrowingSourceTail.lean) and [orbit estimate](../../ParticleGrowingMoment.lean) control the centered record, cut and prediction on the grid. The [cell equation](../../ParticleGrowingRecursion.lean) weights the drift by $p/\Delta$ and uses the same fractional weight for every child of the next batch. For $k=O(\sqrt N)$, [local linearization](../../ParticleGrowingLocalDrift.lean) holds at almost every interior time for each fixed test. [Integration](../../ParticleGrowingRecordCLT.lean) gives vanishing row $L^2$ error with the time supremum inside the norm. [Backward comparison](../../ParticleGrowingVolterra.lean) is at each fixed terminal time.
+
+In this range the joint [`Wide.recordSourcePath_clt`](../../ParticleGrowingRecordPath.lean) includes constant initial paths and interpolated innovations alongside discrete-centered records. For records alone the evaluation covariance is `refreshXiCov`. [`Wide.recordAt_discrete_bias_covariance`](../../ParticleGrowingPolygonBias.lean) gives vanishing root-$N$ bias against the discrete center and convergence of $N$ times the actual covariance uniformly over both times. All statements include zero and use the first point past $H$ when interpolation needs it.
+
+**Where the width matters.** A [deterministic comparison](../../ParticleGrowingComparison.lean) controls the center through $H+\Delta$ for every $u\in[jp,t_j]$ under `hw`. At $jp\to t$ and $k/\sqrt N\to c<\infty$, [`unit_record_shift`](../../ParticleGrowingRecordComparison.lean) gives the exact limiting shift $-tc/2$ for $\sqrt N[R_j^N(1)-(1+t_j)]$. The [reciprocal-sum proof](../../ParticleGrowingHarmonic.lean) gives the opposite sign for ideal log shrinkage measured against $jp$. It is a deterministic calculation. The [paired experiment](../../numerical/GROWING_BATCHES.md) reports both clocks, strict-cut covariance, tie mass and time per call.
+
+**Why the positive result reaches the square-root scale.** The [partial innovation](../../ParticleWideInnovation.lean) at a deterministic time has row $L^2$ norm at most $2\|f\|_\infty\sqrt p$, by summing the child variances. This suffices for finite projections because tightness already holds for $p\to0$. For the [prior strip](../../ParticleGrowingLocalStrip.lean), fix a time $s$ where the marked cumulative prior integral is differentiable at $e^{-s}$. Subtract its derivative from the mark. The new cumulative integral has derivative zero there. On the event $\sqrt N|q_{j+1}-e^{-t_{j+1}}|\le R$, both endpoints of the strip lie within $(R+D)/\sqrt N$ of $e^{-s}$ when $s\in[t_j,t_{j+1}]$ and $k/\sqrt N\le D$. The [shifted trace](../../ParticleGrowingLocalTrace.lean) thus costs $o(1)$ after scaling, for each fixed $R,D$. The [moment bound](../../ParticleGrowingMoment.lean) controls the complement. The exceptional times may depend on the fixed mark.
+
+### Why wider batches can have a bias
+
+Suppose $p\to0$ and $k/\sqrt N$ is unbounded. Fix $H>0$. Write $X_N(t,f)$ for the discrete-centered polygon and $\Xi_j(f)=X_N(t_j,f)$. The [bias theorem](../../ParticleWideBias.lean) gives $\eta>0$ such that for **every** $\delta>0$ there is one fixed measurable $0\le f\le1$ with $\pi f\le\delta$ and a single $t\in(0,H]$ satisfying
+$$
+  |\mathbb E X_N(t,f)|\ge\eta\quad\text{for infinitely many rows}.
+$$
+The mark and time may depend on the model, schedule, width sequence, horizon and mass budget. Both stay fixed across rows. The [uniform second moment](../../ParticleGrowingResidualBound.lean) bounds the bias and forces [convergence of means](../../ParticleWideScalar.lean) under any scalar weak limit. Hence this marginal cannot converge to a centered law. The argument leaves open other centerings, including subtraction of the actual expectation, and more regular classes of marks. The polygons remain tight.
+
+**One indicator at many scales.** At each completed right endpoint $a=e^{-t_{j+1}}$, place a rank interval of radius $i/\sqrt{N_i}$ on the $i$th selected row. Their [total prior mass](../../ParticleWideObstructionMesh.lean) is at most $2Hi\sqrt{N_i}/k_i$. Along sufficiently [sparse rows](../../ParticleWideObstructionSelection.lean) these intervals are disjoint within each row and the sum of their masses is at most $\delta$. Prescribe zero on the left half and one on the right half, overwriting earlier prescriptions. The selection makes the total mass of *all later* changes $o(1/\sqrt{N_i})$. This yields a single [Borel rank indicator](../../ParticleWideObstruction.lean) even if intervals from different rows intersect.
+
+**How the sign enters.** Let $q=q_{j+1}$, $\chi_u=1_{\{z<u\}}$ and $P_u$ be the constrained walk. Write
+$$
+  T_j(g)=e^{t_j}\sqrt N\,\pi[(\chi_q-\chi_a)g],\qquad
+  D_j(g)=\sqrt N(\beta_j g-\mu_{t_{j+1}} g).
+$$
+Here $\beta_j$ averages over the $N-k$ frozen survivors. For the selected mark, [`strip_lower`](../../ParticleWideStripLower.lean) gives $T_j(f)\ge (T_j(1))^+$ up to an error tending to zero in mean, uniformly over completed cells on the subsequence. Within a fixed scaled window the signed integral picks up the portion from $a$ to $q$ when $q>a$ and almost nothing when $q<a$. Large displacements are controlled by the second moment of $\sqrt N|q-a|$.
+
+The [short-time comparison](../../ParticleWideDrift.lean) replaces $(1-p)D_j(g)$ by $\Xi_j(\chi_aP_ag)+T_j(g)$ with expected absolute error at most $Ct_j+\varepsilon$ for each fixed unit-bounded mark on sufficiently large rows through $t_j\le1$. It uses a [nearby-cut estimate for the source](../../ParticleWideInflowSource.lean) and a [bound on earlier drifts](../../ParticleWideInflow.lean). Apply it to $g=1$. Since $D_j(1)=0$, the positive part of $T_j(1)$ recovers the negative part of $\Xi_j(\chi_a)$ up to that error.
+
+**Why the accumulated error cannot cancel the bias.** Fix a small $0<h\le\min(1,H)$ before taking the row limit. When $h/2\le t_{j+1}\le h$, the [initial deficit](../../ParticleWideInitial.lean) has expectation at least $\sqrt h/1000$ for large rows. Its proof uses the [fourth moment](../../ParticleWideInitialMoment.lean) bound $3v^2+1/N$ with $h/12\le v=a(1-a)\le h$. Testing on the initial negative event removes the later birth innovations in expectation. [`mean_bounds`](../../ParticleWideMean.lean) shows that earlier drifts can reduce the deficit by at most $Lt_j$ and that $|\mathbb E\Xi_j(\chi_aP_af)|\le Lt_j$. Thus the expected drift of $f$ is [bounded below by a fixed $b>0$](../../ParticleWidePositive.lean) on the intervening batches, since $\sqrt h$ dominates $h$ at small times. The [completed prefixes](../../ParticleWideGain.lean) gain at least $hb/8$ in mean. [Interpolation](../../ParticleWideFixedGain.lean) leaves at least $hb/16$ between $h/2$ and $h$. At least one of those two fixed times has absolute mean at least $hb/32$ infinitely often.
+
+### Two deaths in Lean
+
+Import `ParticleExtensions` and open `ParticleReview`. Fix a smooth model, a prior-reversible `S : RefreshSchedule M` and $H\ge0$. The row `Batch.runLaw M n` has `population (n+1)` labels, so $N=n+3$. This reindexing includes every admissible population for $k=2$. At $N=3$ the two parents coincide with certainty. The two sets of attempts are still independent. [Examples](CheckExtensions.lean) · [Proof plan](../../ParticleBatchPathLaw.lean)
+
+**Which labels enter the prediction.** [`top_two`](../../ParticleBatchOrder.lean) uses the original permutation for both priorities. [`history M n j`](../../ParticleBatchHistory.lean) reveals initialization, $j$ completed batches and the new order. Write $\mathcal G_j$ for its sigma field and $q=q_{j+1}$ for `threshold S n ω j`. The [two draws](../../ParticleBatchRow.lean) have the same frozen pool. For $P_q$ the ordered walk at the strict cut, put
+$$
+ \beta_j f=\frac{1}{N-2}\sum_{i\text{ surviving}}P_q f(X_i).
+$$
+[`condDistrib_birth`](../../ParticleBatchBirth.lean) gives the conditional product of two copies of this law almost surely. [`condDistrib_snd_given_block`](../../ParticleBatchReveal.lean) keeps the same second law after the full first block is revealed. All sums count labels with multiplicity.
+
+**Clock and rank.** Set $p=2/N$ and $r_j=e^{-t_j}$. The [sample record](../../ParticleBatchRecords.lean) and [discrete centre](../../ParticleBatchFluid.lean) both give $1+jp$ on the unit test. `center_next_refresh` gives $(1-p)\mu_{t_{j+1}}f$ after cutting the previous centre at $r_{j+1}$ and applying the walk there. [`scaled_center_gap_uniform`](../../ParticleBatchComparison.lean) gives $o(N^{-1/2})$ error against the continuous centre at any $u\in[jp,t_j]$, simultaneously for $t_j\le H+\Delta$ and all Borel marks with a common bound. Write $\chi_a=1_{\{z<a\}}$. [`strict_rank`](../../ParticleBatchTrim.lean) and [`prediction_trim`](../../ParticleBatchDrift.lean) give, pathwise,
+$$
+ q<a\ \Longleftrightarrow\ R^N_j(\chi_a)>1-p,\qquad
+ (1-p)\beta_j f=R^N_j(\chi_q P_q f)+\gamma_j(P_q f).
+$$
+Here $\gamma_j$ counts exactly the surviving labels tied at $q$, each with weight $1/N$. The strict inequality in the count matters even at $N=3$.
+
+**Fluctuations and drift.** Write $\Xi_j=\sqrt N(R^N_j-R^\circ_j)$ and $D_j=\sqrt N(\beta_j-\mu_{t_{j+1}})$. [`fluctuations_bound`](../../ParticleBatchMoment.lean) gives, for each deterministic unit-bounded Borel $f$, a common majorant for $|\Xi_j(f)|$, $\sqrt N|q-r_{j+1}|$ and $|D_j(f)|$ through $t_j\le H$. Its row $L^m$ norm is bounded independently of $n,f$ for each positive integer $m$. The majorant may depend on $f$. For the first grid point past $H$, apply the bound at $H+2$ since $\Delta\le p/(1-p)\le2$.
+
+The [atom estimate](../../ParticleBatchBinBound.lean) and [quadratic density bound](../../ParticleBatchShell.lean) give [`drift_approximation`](../../ParticleBatchError.lean),
+$$
+ (1-p)D_j(f)=\Xi_j(\chi_q P_q f)
+   +\frac{\sqrt N}{r_j}\pi\big[(\chi_q-\chi_{r_{j+1}}) f\big]
+   +o_{L^2}(1).
+$$
+One vanishing error bound covers every $t_j\le H$ and every unit-bounded Borel mark simultaneously. The signed strip contains the original mark. Both terms still depend on the realized cut.
+
+**Birth bracket.** Let $\eta_{j+1}(f)$ sum both newborn marks minus $2\beta_j f$. The [conditional covariance](../../ParticleBatchInnovation.lean) is twice the covariance under $\beta_j$. [`birthBracketLLN`](../../ParticleBatchBracketLimit.lean) gives, uniformly over $0\le t\le H$ in row probability,
+$$
+ \frac1N\sum_{j<\lfloor t/\Delta\rfloor}
+ \mathbb E[\eta_{j+1}(f)\eta_{j+1}(g)\mid\mathcal G_j]
+ \longrightarrow \int_0^t\operatorname{Cov}_{\mu_s}(f,g)\,ds.
+$$
+`timeBirthBracketLLN` also allows bounded deterministic Borel sections uniformly continuous in time in the sup norm. Use each right endpoint $t_{j+1}$ in the sum. Initialization contributes a separate prior covariance.
+
+**Joint driving limit.** For each coordinate fix a terminal time $t\in[0,H]$, a measurable $g\in L^2(\pi)$ and bounded Borel sections $U_s$ that vary uniformly continuously in time in the sup norm. [`generalDrivingNoise_vector_clt`](../../ParticleBatchDriving.lean) gives a centred Gaussian vector limit for any finite list of
+$$
+ I_N(g)+N^{-1/2}\sum_{j<\lfloor t/\Delta\rfloor}\eta_{j+1}(U_{t_{j+1}}),
+ \qquad I_N(g)=\sqrt N(R^N_0(g)-\pi g).
+$$
+The covariance with $(v,h,V)$ is
+$$
+ \operatorname{Cov}_\pi(g,h)+
+ \int_0^{t\wedge v}\operatorname{Cov}_{\mu_s}(U_s,V_s)\,ds.
+$$
+The [projection proof](../../ParticleBatchDrivingBirth.lean) sums the absolute cellwise $L^1$ bracket errors and permits each coordinate to stop at its own completed prefix. The [initial characteristic function](../../ParticleBatchDrivingInitial.lean) factors from the innovation limit. The two terms can be observed separately by setting either test to zero.
+
+**Removing the realized cut.** For a fixed unit-bounded Borel mark, [the nearby-cut estimate](../../ParticleBatchLocalCut.lean) replaces $q_{j+1}$ by $r_s=e^{-s}$ in the empirical term. One vanishing row $L^2$ majorant covers all $t_j\le H$ and $s\in[t_j,t_{j+1}]$. For the signed strip, fix $s>0$ where the marked cumulative prior integral has derivative $c=\tau_{r_s}f$ at $r_s$. Replace $f$ by $(f-c)/(2B+1)$ for $|f|\le B$. Its [prior derivative vanishes](../../ParticleBatchLocalTrace.lean). Both probability laws integrate constants exactly. Restoring the scale gives, for $j=\lfloor s/\Delta\rfloor$,
+$$
+ D_j(f)-\Xi_j(A_s f)\longrightarrow 0\quad\text{in row }L^2,
+ \qquad A_s f=\chi_{r_s}(P_{r_s} f-\tau_{r_s} f).
+$$
+[`localDriftConvergence_of_borel`](../../ParticleBatchLocalDrift.lean) is pointwise at almost every interior time for each fixed mark. The exceptional set may depend on that mark.
+
+**Interpolation and backward comparison.** Let $X_N$ be the [polygon](../../ParticleBatchPolygon.lean) of $\Xi_j$ and $\theta=t/\Delta-\lfloor t/\Delta\rfloor$. Put $k=\lfloor t/\Delta\rfloor$. The [exact recursion](../../ParticleBatchRecursion.lean) is
+$$
+ X_N(t,f)=I_N(f)+\frac{\sum_{j<k}\eta_{j+1}(f)+\theta\eta_{k+1}(f)}{\sqrt N}
+     +\int_0^t\frac p\Delta D_{\lfloor s/\Delta\rfloor}(f)\,ds .
+$$
+The partial innovation costs at most $4B/\sqrt N$. [`integratedRecordResidual_tendsto`](../../ParticleBatchRecordCLT.lean) replaces the integral by $\int_0^t X_N(s,A_s f)\,ds$ with the supremum over $[0,H]$ inside row $L^2$. For the backward response $U_{s,t}f$, use the driving vector with $g=U_{0,t}f$ and curve $s\mapsto U_{s,t}f$. Its [forward equation](../../ParticleBatchNoiseEquation.lean) uses the completed pairs only. The [Volterra comparison](../../ParticleBatchVolterra.lean) fixes each deterministic test before iterating the norm inequality. The resulting row $L^2$ comparison with the backward response holds at each fixed terminal time.
+
+**Gaussian path conclusion.** [`Batch.recordPathCLT S hrev hH f hf bf`](../../ParticleBatchPathLaw.lean) gives a single probability measure on continuous vector paths for each finite list of bounded Borel marks. All finite evaluations have the centred Gaussian law with [`refreshXiCov`](../../RefreshBackward.lean), including initialization. The two-death polygon centred at the interpolated discrete centre and the same sample polygon centred at the continuous fluid record both converge weakly in the uniform topology to this law. The one-death record sampler on its own rows has the same limit. Both batch centerings have all mixed evaluation and supremum moments, including at $H=0$. [`recordAt_bias_covariance`](../../ParticleBatchPolygonBias.lean) gives vanishing root-$N$ bias against the fluid record and convergence of $N$ times actual covariance, uniformly over the time arguments. [`recordSourcePath_clt`](../../ParticleBatchRecordPath.lean) also allows constant initial paths and interpolated innovations alongside the discretely centred records, with all cross-covariances.
+
+The [growing-batch proof](#growing-batches-in-lean) extends the discrete-centered conclusion to $k=O(\sqrt N)$ and the two-center conclusion to $k=o(\sqrt N)$. [Next steps](next-session.md#next-goals)
 
 ## Numerical cross-checks for A and B
 
-These are small exploratory checks from this review, independent of the literature. In A, $b=\log 2$ gives the candidate $0.565186$ versus $0.693147$ for ideal draws. The raw completed record statistic below uses $N^{-1/2}(\#\{z<1/2\}-N)$ for initial positions plus births through $\lfloor Nb\rfloor$, omitting the fractional next birth at a cost at most $N^{-1/2}$. The other statistic is $\sqrt N(-\log q_{\lfloor Nb\rfloor}-b)$ for the post-replacement current maximum. The gap between these finite-sample variances cautions against testing only the clock at small $N$.
+These are small exploratory checks from this review, independent of the literature. In A, $b=\log 2$ gives the limiting record variance $0.565186$ versus $0.693147$ for ideal draws. The raw completed record statistic below uses $N^{-1/2}(\#\{z<1/2\}-N)$ for initial positions plus births through $\lfloor Nb\rfloor$, omitting the fractional next birth at a cost at most $N^{-1/2}$. The other statistic is $\sqrt N(-\log q_{\lfloor Nb\rfloor}-b)$ for the post-replacement current maximum. The record limit is proved. The current log-clock column is exploratory for this schedule.
 
 | $N$ | Trials | Record variance ± MC s.e. | Clock variance ± MC s.e. |
 |---:|---:|---:|---:|

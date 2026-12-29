@@ -1,12 +1,12 @@
 # Finite-population error and single-run diagnostics
 
-21 December 2026 · [Restart priorities](next-session.md#next-goals) · [G4](pairs.md) · [G3](inference.md)
+22 December 2026 · [Restart priorities](next-session.md#next-goals) · [G4](pairs.md) · [G3](inference.md)
 
 ## What the mirror pilot can tell us
 
 The [split histogram](pairs.cpp) counts descendants using the actual victim and seed labels. Its unit-mark bins have **no fitted live means**. Their discrepancies test a finite-population ancestry prediction. The [G3 variance pilot](pilot.csv) involves a different statistic. Keep its plug-in error separate.
 
-Sum the four mirror quarter means in [pairs.csv](pairs.csv) at $t=\log 2$. Write $m_N$ for that sum, $F(t)$ for the proposed total in [the reflection calculation](splitting.md#a-a-reversible-move-below-the-poisson-variance) including the extra $t$ for related pairs, and $d_N=m_N-F(t)$. Here $F(t)=1.2583333$ to seven decimal places.
+Sum the four mirror quarter means in [pairs.csv](pairs.csv) at $t=\log 2$. Write $m_N$ for that sum, $F(t)$ for the limiting total in [the reflection calculation](splitting.md#a-a-reversible-move-below-the-poisson-variance) including the extra $t$ for related pairs, and $d_N=m_N-F(t)$. Here $F(t)=1.2583333$ to seven decimal places.
 
 | $N$ | $m_N$ | $d_N$ | $\sqrt N d_N$ | $\sqrt N[m_N-F(\lfloor Nt\rfloor/N)]$ |
 |---:|---:|---:|---:|---:|
@@ -39,7 +39,7 @@ $$
 d(\delta)=2\left[(2e^{-\delta}-1)e^{2\delta}
  +2\int_0^\delta e^{-u}e^{2(\delta-u)}\sinh u\cosh u\,du\right].
 $$
-[Independent quadrature](split_rates.py) of this expression agreed at every nominal bin edge to $2\times10^{-14}$ with $F(u)=3(e^u-1)-0.6(e^{2u}-1)-(e^{-3u}-1)/15$. This checks the calculation given the orbit response. The [scalar closed form](../../ParticleMirrorIntegral.lean) is now proved in Lean given the orbit response. The kernel identification remains open.
+[Independent quadrature](split_rates.py) of this expression agreed at every nominal bin edge to $2\times10^{-14}$ with $F(u)=3(e^u-1)-0.6(e^{2u}-1)-(e^{-3u}-1)/15$. [`mirrorSplit_uniform`](../../ParticleMirrorProfile.lean) proves this limit for the last $u$ units simultaneously for all $0\le u\le t$ at each fixed $0\le t\le\log 2$. The [kernel](../../ParticleMirrorKernel.lean) acts on the original physical rows.
 
 **Held-out predictions.** The [regressions](split_fits.csv) use inverse estimated MC variances as weights on the first four populations. They fit $m_N=\theta+cN^{-p}$ with $\theta$ fixed at $F(t)$ or estimated. For grid sensitivity subtract $F(\lfloor Nt\rfloor/N)-F(t)$ from every total mean, and for bin comparisons evaluate differences of $F$ at the two remaining durations on the floored grid. Hold-out residuals below divide observed minus predicted by the combined training-prediction and hold-out standard error, treating weights as fixed. Coefficient errors describe Monte Carlo uncertainty under the indicated model.
 
@@ -63,16 +63,16 @@ The C++ standard library can change the integer draws. The summaries and figure 
 
 ## Shrinking window at log 2
 
-**The mean discrepancy is largest at the boundary.** The paired difference between the boundary and four window units earlier was $0.8015\pm0.0138$ on a fresh population of 65,536. A calculation using the change in slope and a Gaussian clearance error predicts 0.7743. The difference is 1.98 Monte Carlo standard errors. The proposed change in slope accounts for most of the paired difference. These data do not establish the limiting rate. The experiment concerns ordered related pairs with unit marks.
+**The mean discrepancy is largest at the boundary.** The paired difference between the boundary and four window units earlier was $0.8015\pm0.0138$ on a fresh population of 65,536. A calculation using the change in slope and a Gaussian clearance error predicts 0.7743. The difference is 1.98 Monte Carlo standard errors. The prediction based on the limiting slopes accounts for most of the paired difference. These data do not establish the limiting rate. The experiment concerns ordered related pairs with unit marks.
 
 ### Where the slope changes
 
-Put $B=\log 2$, $a=e^{-t}$ and $\ell=-\log(1-a)$. [Lean checks the left formula](../../ParticleMirrorIntegral.lean) given the [proposed orbit responses](splitting.md#a-a-reversible-move-below-the-poisson-variance), including $F(B)=151/120$. For $t>B$ the paired interval changes. If $s<\ell$, the unpaired good ranks have length $1-e^{-s}$ and the worse ranks with a good partner range from $1-a$ to $e^{-s}$. Pairs with both ranks outside the terminal set contribute zero. Divide the rank lengths by the current mass $e^{-s}$. Writing $\delta=t-s$, the proposed density at these split times is
+Put $B=\log 2$, $a=e^{-t}$ and $\ell=-\log(1-a)$. [Lean proves the left formula](../../ParticleMirrorWindow.lean) using the [physical orbit responses](../../ParticleMirrorResponse.lean), including $F(B)=151/120$. For $t>B$ the paired interval changes. If $s<\ell$, the unpaired good ranks have length $1-e^{-s}$ and the worse ranks with a good partner range from $1-a$ to $e^{-s}$. Pairs with both ranks outside the terminal set contribute zero. Divide the rank lengths by the current mass $e^{-s}$. Writing $\delta=t-s$, the [split density](../../ParticleMirrorDensity.lean) at these times is
 $$
 d_+(s,t)=2\left[(e^s-1)e^{2\delta}
     +2\int_0^{\ell-s} e^{-u} e^{2(\delta-u)}\sinh u\cosh u\,du\right].
 $$
-For $\ell<s<t$, each terminally good rank can only copy and the proposed density is $2e^{t-s}$. Call the sum of the two integrals over $s$ the right formula $F_+(t)$. [Lean proves](../../ParticleMirrorRight.lean) $F_+(B)=F(B)$ and $(F_+-F)'(B)=31/12$ for the scalar continuations. The first interval contributes the entire slope gap. Its density difference has derivative $2(e^{B-s}+e^{-3(B-s)})$ at $B$. Numerical integration of this derivative over the four limiting quarters gives candidate slopes 0.69323, 0.63071, 0.61071 and 0.64868. The Lean check covers the total slope gap. Identifying the physical reflection kernel and orbit responses in Lean remains open.
+For $\ell<s<t$, each terminally good rank can only copy and the density is $2e^{t-s}$. Call the sum of the two integrals over $s$ the right formula $F_+(t)$. [Lean proves](../../ParticleMirrorRight.lean) $F_+(B)=F(B)$ and $(F_+-F)'(B)=31/12$ for the scalar continuations. The first interval contributes the entire slope gap. Its density difference has derivative $2(e^{B-s}+e^{-3(B-s)})$ at $B$. Numerical integration of this derivative over the four limiting quarters gives candidate slopes 0.69323, 0.63071, 0.61071 and 0.64868. [`mirrorPairLimit_slopes`](../../ParticleMirrorWindow.lean) proves both one-sided derivatives of the total for the physical schedule after taking the population limit. It gives no rate in a shrinking window.
 
 ### Paired test on the original event grid
 
@@ -82,7 +82,7 @@ $$
 $$
 Here $m_x$ is the path's ordered pair count divided by $N-1$. The [sampler](split_rates.cpp) counts pre-event maxima below one-half, so $P_x$ is observed even on paths still above the threshold at the last level. We used $x=4,3,2,1.5,1,0.75,0.5,0.25,0$ in that order on every path. The table uses one MC standard error. We compute the standardized discrepancies before rounding, using whole-run differences $\Delta Y_x=Y_x-Y_4$ and $\Delta P_x=P_x-P_4$.
 
-**Hypothesis.** If random displacement of the change of regime accounts for the first-order bias, the mean of $\Delta Y_x$ should be close to $(31/12)\mathbb E\Delta P_x$. A separate prediction replaces $\sqrt N(J/N-B)$ by a centred normal with variance $\sigma^2=151/120-B$, the proposed clock variance at $B$. It uses
+**Hypothesis.** If random displacement of the change of regime accounts for the first-order bias, the mean of $\Delta Y_x$ should be close to $(31/12)\mathbb E\Delta P_x$. A separate prediction replaces $\sqrt N(J/N-B)$ by a centred normal with variance $\sigma^2=151/120-B$, the [limiting scaled clearance-time variance](../../ParticleMirrorUncappedVariance.lean) at $B$. It uses
 $$
   g(z)=\sigma\phi(z/\sigma)-z\Phi(-z/\sigma),\qquad
   (31/12)\{g(x_g)-g(4_g)\},

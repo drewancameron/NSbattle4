@@ -138,6 +138,8 @@ A likelihood plateau puts positive prior mass at one score. The uniform continuo
 
 ### Tail probabilities beyond the central limit theorem
 
+**Update, 24 December 2026.** The fixed-level question below is now [proved in Lean](ParticleModerateLaw.lean) for the original Gaussian walk. At each fixed $b>0$ the rate is $x^2/(2\operatorname{Var}(\Gamma_b))$ at speed $h_N^2$ throughout the stated range. [Strict clearance is almost sure](ParticleModerateClear.lean) at every population size. [Proof and limitations](research/particle-landscape/boundaries.md#moderate-deviation-bounds)
+
 For ideal one-at-a-time splitting, the number of deaths to reach mass $a=e^{-b}$ is Poisson with mean $Nb$. Thus the probability that $J_N/N$ is near $y$ has exponential rate $I_b(y)=y\log(y/b)-y+b$ for $y>0$. Bréhier proves a large-deviation principle for the ideal AMS probability estimator. This gives a testable next question for finite RW replacement. For scales $h_N\to\infty$ with $h_N/\sqrt N\to0$, does $(J_N-Nb)/(\sqrt N h_N)$ have a moderate-deviation principle with speed $h_N^2$ and quadratic rate set by $\operatorname{Var}(\Gamma_b)$? The proposed tail estimate requires stronger probability bounds than convergence of fixed moments. A proof would need exponentially accurate control of the shell approximation and atypically large copy families. It could begin at a fixed interior level, independently of the growing-horizon problem above. [Bréhier on ideal AMS deviations](https://arxiv.org/abs/1502.06780) · [Ideal death-count law](https://perso.lpsm.paris/~aguyader/files/papers/ghm.pdf) · [RW copy-family tails](CopyMultiplicity.lean)
 
 ## Scope of the review

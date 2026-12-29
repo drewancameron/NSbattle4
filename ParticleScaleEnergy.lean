@@ -30,13 +30,15 @@ private theorem energy_int {A : Type*} [MeasurableSpace A] (μ : Measure A)
     [IsFiniteMeasure μ] {f : A → ℝ} (hf : BB f) : Integrable f μ :=
   .of_bound hf.meas.aestronglyMeasurable _ (ae_of_all _ hf.bound.choose_spec)
 
+section
+variable (Q : Measure (Point d)) [IsProbabilityMeasure Q]
+
 set_option maxHeartbeats 600000 in
 /-- Split a single censored proposal into its diagonal and accepted terms. -/
-theorem scaleStep_energy (f : Point d → ℝ) (hf : BB f) (x : Point d) :
-    f x * refreshStep M (scaleKernel M σ s) (r s) f x -
-      (1 - ∫ z, massAcceptance M (r s) x (x+z) ∂scaleNormal d σ s) * (f x * f x) =
-    ∫ z, massAcceptance M (r s) x (x+z) * (f x * f (x+z)) ∂scaleNormal d σ s := by
-  let Q := scaleNormal d σ s
+theorem randomWalkStep_energy (f : Point d → ℝ) (hf : BB f) (x : Point d) :
+    f x * refreshStep M (randomWalkKernel M Q) (r s) f x -
+      (1 - ∫ z, massAcceptance M (r s) x (x+z) ∂Q) * (f x * f x) =
+    ∫ z, massAcceptance M (r s) x (x+z) * (f x * f (x+z)) ∂Q := by
   let α z := massAcceptance M (r s) x (x+z)
   have hm : BB α := by
     have hm' := (acceptance_bb M s).comp (show Measurable (fun z : Point d => (x,z)) from
@@ -51,10 +53,45 @@ theorem scaleStep_energy (f : Point d → ℝ) (hf : BB f) (x : Point d) :
     simp only [attemptPayoff,α]
     ring
   obtain ⟨C,hC⟩ := hf.bound
-  rw [scaleKernel,refreshStep_randomWalkKernel M _ _ f hf.meas hC,
+  rw [refreshStep_randomWalkKernel M _ _ f hf.meas hC,
     ← integral_const_mul,he,integral_add hi hj,integral_mul_const,
     integral_sub (integrable_const _) (energy_int Q hm),integral_const,probReal_univ,one_smul]
   exact add_sub_cancel_right _ _
+
+/-- Holding probability at least δ inside the live set yields a quadratic
+lower bound when the accepted integral is nonnegative for signed tests. -/
+theorem randomWalkStep_lower {δ : ℝ}
+    (hr : ∀ x, M.mass x < r s →
+      δ ≤ 1 - ∫ z, massAcceptance M (r s) x (x+z) ∂Q)
+    (ha : ∀ h : Point d → ℝ, BB h → 0 ≤ ∫ x in {x | M.mass x < r s},
+      ∫ z, massAcceptance M (r s) x (x+z) * (h x * h (x+z)) ∂Q ∂M.prior)
+    (f : Point d → ℝ) (hf : BB f) :
+    δ * fluidLiveMean M s (fun x => f x * f x) ≤
+      fluidLiveMean M s (fun x => f x * refreshStep M (randomWalkKernel M Q) (r s) f x) := by
+  let A := {x | M.mass x < r s}
+  have hA : MeasurableSet A := measurableSet_lt M.measurable_mass measurable_const
+  let μ := M.prior.restrict A
+  let K := refreshStep M (randomWalkKernel M Q) (r s) f
+  have hK : BB K := ⟨measurable_refreshStep M _ _ hf.meas,_,
+    abs_refreshStep_le M _ _ hf.bound.choose_spec⟩
+  have hi := energy_int μ (hf.mul hK)
+  have hj := energy_int μ (((BB.const 1).sub ((acceptance_bb M s).integral Q)).mul (hf.mul hf))
+  have he := ha f hf
+  simp_rw [← randomWalkStep_energy M s Q f hf] at he
+  rw [integral_sub hi hj,sub_nonneg] at he
+  rw [fluidLiveMean_eq_setIntegral,fluidLiveMean_eq_setIntegral,← mul_div_assoc,
+    div_le_div_iff_of_pos_right (show 0 < r s from Real.exp_pos _),← integral_const_mul]
+  exact le_trans (setIntegral_mono_on ((energy_int μ (hf.mul hf)).const_mul δ) hj hA
+    (fun x hx => mul_le_mul_of_nonneg_right (hr x hx) (mul_self_nonneg _))) he
+
+end
+
+/-- Split a single censored proposal into its diagonal and accepted terms. -/
+theorem scaleStep_energy (f : Point d → ℝ) (hf : BB f) (x : Point d) :
+    f x * refreshStep M (scaleKernel M σ s) (r s) f x -
+      (1 - ∫ z, massAcceptance M (r s) x (x+z) ∂scaleNormal d σ s) * (f x * f x) =
+    ∫ z, massAcceptance M (r s) x (x+z) * (f x * f (x+z)) ∂scaleNormal d σ s :=
+  randomWalkStep_energy M s (scaleNormal d σ s) f hf x
 
 /-- Holding probability at least δ inside the live set yields a quadratic
 lower bound when the accepted integral is nonnegative for signed tests. -/
@@ -65,22 +102,7 @@ theorem scaleStep_lower {δ : ℝ}
       ∫ z, massAcceptance M (r s) x (x+z) * (h x * h (x+z)) ∂scaleNormal d σ s ∂M.prior)
     (f : Point d → ℝ) (hf : BB f) :
     δ * fluidLiveMean M s (fun x => f x * f x) ≤
-      fluidLiveMean M s (fun x => f x * refreshStep M (scaleKernel M σ s) (r s) f x) := by
-  let A := {x | M.mass x < r s}
-  have hA : MeasurableSet A := measurableSet_lt M.measurable_mass measurable_const
-  let μ := M.prior.restrict A
-  let Q := scaleNormal d σ s
-  let K := refreshStep M (scaleKernel M σ s) (r s) f
-  have hK : BB K := ⟨measurable_refreshStep M _ _ hf.meas,_,
-    abs_refreshStep_le M _ _ hf.bound.choose_spec⟩
-  have hi := energy_int μ (hf.mul hK)
-  have hj := energy_int μ (((BB.const 1).sub ((acceptance_bb M s).integral Q)).mul (hf.mul hf))
-  have he := ha f hf
-  simp_rw [← scaleStep_energy M σ s f hf] at he
-  rw [integral_sub hi hj,sub_nonneg] at he
-  rw [fluidLiveMean_eq_setIntegral,fluidLiveMean_eq_setIntegral,← mul_div_assoc,
-    div_le_div_iff_of_pos_right (show 0 < r s from Real.exp_pos _),← integral_const_mul]
-  exact le_trans (setIntegral_mono_on ((energy_int μ (hf.mul hf)).const_mul δ) hj hA
-    (fun x hx => mul_le_mul_of_nonneg_right (hr x hx) (mul_self_nonneg _))) he
+      fluidLiveMean M s (fun x => f x * refreshStep M (scaleKernel M σ s) (r s) f x) :=
+  randomWalkStep_lower M s (scaleNormal d σ s) hr ha f hf
 
 end ParticleReview

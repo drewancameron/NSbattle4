@@ -1,0 +1,113 @@
+module
+
+public import ParticleFloorOrbit
+public import ParticleAdaptiveOrbitDrift
+
+/-! # Mixed-word drift recursion on adaptive rows
+
+For G3.39 compare at the observation time itself. The extra partial cell
+costs at most one label. The mass bin estimate covers the whole tied shell.
+At each cell the chosen walk supplies the new outer letter, leaving all
+inner walk parameters free.
+-/
+
+@[expose] public section
+noncomputable section
+open MeasureTheory Set ProbabilityTheory NestedSampling
+namespace ParticleReview.AdaptiveRule
+variable {d m : ℕ} {M : Model d} (S : AdaptiveRule M) {P : Type} (W : FloorWalkFamily M P)
+variable {F : Fin m → Point d → ℝ} [NeZero m]
+
+theorem intervalIntegrable_floorWordOrbitRecord (hF : ∀ i, Measurable (F i)) (hB : ∀ i x, |F i x| ≤ 1)
+    (k n : ℕ) (ω : Noise M.toSamplerData n) {t : ℝ} (ht : 0 ≤ t) :
+    IntervalIntegrable (S.floorWordOrbitRecord W F k n ω) volume 0 t := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ht]
+  apply IntegrableOn.mono_set (t := Icc 0 t) _ Ioc_subset_Icc_self
+  apply Integrable.of_bound (C := 2*Real.sqrt (population n)*(1+t))
+  · apply AEMeasurable.aestronglyMeasurable
+    apply aemeasurable_restrict_of_measurable_subtype measurableSet_Icc
+    exact (S.lowerSemicontinuous_floorWordOrbitRecord W hF hB k n ω ht).measurable
+  · filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Icc] with s hs
+    obtain ⟨h₀,h₁⟩ := S.floorWordOrbitRecord_bounds W hF hB k n ω hs
+    exact (abs_of_nonneg h₀).trans_le h₁
+
+omit [NeZero m] in
+/-- Actual G3.39 integrand bound. The adaptive inflow prepends one letter to the
+same leaf and the cutoff error prepends a cut to the constant-one leaf. -/
+theorem abs_recordPredictiveDrift_floorWordOrbit_le {H : ℝ} (hsel : S.FloorSelects W H) (hF : ∀ i, Measurable (F i))
+    (hB : ∀ i x, |F i x| ≤ 1) (i₁ : Fin m) (h₁ : F i₁ = fun _ => 1)
+    {k n : ℕ} (z : WalkOrbitIndex P m k) (ω : Noise M.toSamplerData n) {t : ℝ}
+    (ht : t ∈ Icc 0 H) :
+    |S.recordPredictiveDrift H n ω t (W.wordOrbitTest F z)| ≤
+      wordOrbitDriftCoefficient H * S.floorWordOrbitRecord W F (k+1) n ω t +
+      (Real.sqrt (population n) * S.historicalAtomMaximum n ⌈population n*H⌉₊ ω + 3 / Real.sqrt (population n)) := by
+  let R := S.floorWordOrbitRecord W F (k+1) n ω t
+  let j := completed n t
+  let q := S.currentMass n ω j
+  let N := population n
+  have hN : 0 < N := by dsimp [N,population]; positivity
+  have hj : j ≤ ⌈N*H⌉₊ := (Nat.floor_le_ceil _).trans (Nat.ceil_mono (mul_le_mul_of_nonneg_left ht.2 hN.le))
+  have hq : q ∈ Icc 0 1 := S.currentMass_bounds n ω j
+  have hj' : j ≤ completed n H := Nat.floor_mono (mul_le_mul_of_nonneg_left ht.2 hN.le)
+  let Q := S.select n j (S.live n ω j) (ω.2 j).1
+  obtain ⟨p,hp⟩ := hsel hj' (S.live n ω j) (ω.2 j).1
+  have hrev : Q.Reversible := by unfold Q; rw [hp]; exact W.reversible p
+  let w : WalkOrbitIndex P m (k+1) :=
+    ⟨z.1, (p,WordOp.inflow ⟨q,hq⟩) :: z.2.val, Nat.succ_le_succ z.2.2⟩
+  have hInfl : |S.centeredRecord n ω t (cutTest M q (refreshProduct M Q.moves q (W.wordOrbitTest F z)))| ≤ R := by
+    unfold Q
+    rw [hp]
+    exact S.le_floorWordOrbitRecord W hF hB ω ht.1 w
+  have hCut : S.strictCutError n ω t ≤ R := by
+    apply ciSup_le
+    intro a
+    let v : WalkOrbitIndex P m (k+1) := ⟨i₁,[(p,.cut a)],Nat.succ_le_succ (Nat.zero_le _)⟩
+    simpa only [v, FloorWalkFamily.wordOrbitTest,FloorWalkFamily.wordTest,refreshWordTest,h₁] using S.le_floorWordOrbitRecord W hF hB ω ht.1 v
+  have hR : 0 ≤ R := (abs_nonneg _).trans hInfl
+  have ha := S.recordMean_le_historicalAtomMaximum n _ ω hj q
+  have hfrac : N*t-j ≤ 1 := (sub_lt_iff_lt_add'.mpr (Nat.lt_floor_add_one _)).le
+  obtain ⟨hm,hb⟩ := W.wordOrbitTest_properties hF hB z
+  have h := S.abs_recordPredictiveDrift_le n ω ht hrev hm hb
+  simp only [mul_one] at h
+  apply h.trans
+  have hcut' := (mul_le_mul_of_nonneg_left hCut (by positivity : 0 ≤ 2*Real.exp t)).trans
+    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ht.2) (by norm_num)) hR)
+  have hfrac' := div_le_div_of_nonneg_right (add_le_add_right hfrac 2) (Real.sqrt_nonneg N)
+  have hatom := mul_le_mul_of_nonneg_left ha (Real.sqrt_nonneg N)
+  change _ ≤ (1 + 2*Real.exp H)*R + _
+  linarith only [hInfl,hcut',hatom,hfrac']
+
+/-- The physical depth recursion on each actual run, simultaneously in depth and
+time. The bound includes the historical atom through the ceiling event. -/
+theorem floorWordOrbitRecord_drift_recursion {H : ℝ} (hsel : S.FloorSelects W H)
+    (hF : ∀ i, Measurable (F i)) (hB : ∀ i x, |F i x| ≤ 1)
+    (i₁ : Fin m) (h₁ : F i₁ = fun _ => 1) (k n : ℕ) (ω : Noise M.toSamplerData n)
+    {t : ℝ} (ht : t ∈ Icc 0 H) :
+    S.floorWordOrbitRecord W F k n ω t ≤ (S.floorWordOrbitSource W F k n H ω + S.wordOrbitDriftError n H ω) +
+      wordOrbitDriftCoefficient H * ∫ s in 0..t, S.floorWordOrbitRecord W F (k+1) n ω s := by
+  let E := Real.sqrt (population n)*S.historicalAtomMaximum n ⌈population n*H⌉₊ ω + 3/Real.sqrt (population n)
+  let b := wordOrbitDriftCoefficient H
+  let R := S.floorWordOrbitRecord W F (k+1) n ω
+  have hE : 0 ≤ E := add_nonneg (mul_nonneg (Real.sqrt_nonneg _) (S.historicalAtomMaximum_nonneg ..)) (by positivity)
+  have hI : IntervalIntegrable R volume 0 t := S.intervalIntegrable_floorWordOrbitRecord W hF hB _ _ ω ht.1
+  apply ciSup_le
+  intro z
+  let f := W.wordOrbitTest F z
+  obtain ⟨hm,hb⟩ := W.wordOrbitTest_properties hF hB z
+  let D := fun s => S.recordPredictiveDrift H n ω s f
+  have hrec : S.centeredRecord n ω t f = S.interpolatedSource n f ω t + ∫ s in 0..t, D s :=
+    S.centeredRecord_eq_initial_add_noise_add_drift ht n ω hm hb
+  have hsource := (S.le_source_sup_unit n ω ht hb).trans (S.le_floorWordOrbitSource W hF hB ω (ht.1.trans ht.2) z)
+  have hD : IntervalIntegrable D volume 0 t := S.intervalIntegrable_recordPredictiveDrift n ω ht hm hb
+  have hd : |∫ s in 0..t, D s| ≤ b*(∫ s in 0..t, R s) + H*E := by
+    apply (intervalIntegral.abs_integral_le_integral_abs ht.1).trans
+    apply (intervalIntegral.integral_mono_on ht.1 hD.abs ((hI.const_mul b).add intervalIntegrable_const)
+      (fun s hs => S.abs_recordPredictiveDrift_floorWordOrbit_le W hsel hF hB i₁ h₁ z ω ⟨hs.1,hs.2.trans ht.2⟩)).trans
+    rw [intervalIntegral.integral_add (hI.const_mul _) intervalIntegrable_const,
+      intervalIntegral.integral_const_mul,intervalIntegral.integral_const,sub_zero,smul_eq_mul]
+    exact add_le_add_right (mul_le_mul_of_nonneg_right ht.2 hE) _
+  change |S.centeredRecord n ω t f| ≤ _
+  rw [hrec]
+  exact (abs_add_le ..).trans ((add_le_add hsource hd).trans_eq (by change _ = (_ + H*E) + b*(∫ s in 0..t, R s); ring))
+
+end ParticleReview.AdaptiveRule
