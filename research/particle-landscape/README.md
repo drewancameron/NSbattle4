@@ -4,6 +4,8 @@
 
 [Lean handoff and next proof](next-session.md) · [Compiled inputs](CheckInputs.lean) · [Earlier particle review](../../PARTICLE_SYSTEMS_LITERATURE_REVIEW.md) · [Verification](next-session.md#recheck-from-the-project-root)
 
+**[The adaptive joint CLT is proved](adaptive-joint.md).** [`adaptiveGeneralJointCLT M κ F H hκ hH`](../../ParticleAdaptiveJoint.lean#L68) gives one continuous Gaussian law for the fitted rule and its oracle. The [proof of the exact target](AdaptiveJointTargets.lean#L257) covers all original live tests, records, cuts, masses, clocks and exact evidence, both path topologies, all moments, actual covariance and the uncapped fixed-tolerance evidence CLT. [Public examples](CheckExtensions.lean#L3624) · [Verification](adaptive-joint.md#completion-checks)
+
 **[Time inference at every shrinking rate](time-fit.md) · [Public calls](CheckExtensions.lean#L3491).** All [six statements](TimeClosure.lean#L125) are proved. For $d\ge4b$ and every deterministic $\delta_N>0$ tending to zero, [`TimeClosure.upper`](../../ParticleTimeClosureDefs.lean) uses $N^{2b/d-1/2}\sqrt{\widehat W}$ as the Gaussian coefficient. A zero pilot gives rank coefficient one in this fitted law because `Real.log 0 = 0`. The earlier `meshTimeUpper` sets this coefficient to zero for $d>4b$. Keep the exact positive crossing, the sign $t_N-K/N$, the original first strict hit after replacement and all tied survivors.
 
 **[Uncorrected stopping time](time-fit.md) · [Public calls](CheckExtensions.lean#L3365).** For $d\ge4b$ and $N\delta_N$ eventually in a compact positive interval, [the Lean results](../../ParticleTimeFitEndpoint.lean) fit the signed scaled bias and actual variance of the first strict hit and give a uniform upper-tail pivot. Inverting at interior thresholds gives [measurable finite endpoints](../../ParticleTimeFitInterval.lean) and asymptotic coverage. The fit uses the model's rank law, which [has no atoms](../../ParticleMeshRankAtomless.lean) for $0<p\le1$.
@@ -56,8 +58,11 @@
 
 ## Recommended order of work
 
+The [adaptive joint theorem](adaptive-joint.md) completes the fixed-horizon comparison. The following inventory separates proved results from possible extensions.
+
 | Status | Question and theorem | Decisive step | Remaining work |
 |---|---|---|---|
+| **Proved** | [Full adaptive joint CLT](adaptive-joint.md) | Project the live means and evidence from one oracle record law. | [All original clauses](AdaptiveJointTargets.lean#L257) hold for both algorithms. A fluctuation law for the adaptive stopping time is separate. |
 | A1–A3 proved | [Marked survival](thresholds.md) | [Level paths](../../ParticleLevelPath.lean) and [target first hits](../../ParticleTargetHit.lean), including ties and success at the cap. | [Time moments](../../ParticleUncappedTime.lean) use uniform bounds on $J/N^2$. [Pure copying](../../ParticleUncappedCopyExact.lean) misses forever with probability $(1-e^{-b})^N$. |
 | T1–T2 proved | [Completed signed totals](totals.md) | [Closed-horizon paths](../../ParticleTotalPath.lean), [native covariance](../../ParticleTargetCovariance.lean) and [joint stopped totals](../../ParticleTargetStoppedLaw.lean). | The index has a law of large numbers. Its fluctuations can depend on one-sided derivatives. |
 | Alternative proof | [F1. Two tagged families](branching.md) | [The strip and operator bounds](../../ParticleStrip.lean) hold for fixed seeds, including atomic proposals. | Couple the birth histories and identify the reference family limit. |

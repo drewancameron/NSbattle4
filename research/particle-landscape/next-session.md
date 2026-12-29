@@ -2,6 +2,12 @@
 
 [Research map](README.md) · [Public examples](CheckExtensions.lean) · [Original inputs](CheckInputs.lean) · [Estimator and proof](inference.md)
 
+**Adaptive joint CLT completed · 28 December 2026**
+
+[`AdaptiveTarget.verified`](AdaptiveJointTargets.lean#L257) closes every clause of [`Goal`](AdaptiveJointTargets.lean#L231). Import `ParticleExtensions` and open `NestedSampling ParticleReview`. Use `obtain ⟨hm,hb,hc,ν,hg,both⟩ := adaptiveGeneralJointCLT M κ F H hκ hH`. The two calls `both (rawRule M κ) (.inl rfl)` and `both (rawOracleRule M κ) (.inr rfl)` have the same law and covariance. [Proof guide](adaptive-joint.md) · [Examples](CheckExtensions.lean#L3624) · [Recheck](#recheck-from-the-project-root)
+
+For every fixed $\delta>0$ the hit exists on every stream. Consistency of $K/N$ and the reported evidence CLT use $t_\delta<H$. A fluctuation law for the adaptive index, adaptive posterior inference and shrinking adaptive tolerances are separate extensions. Keep the original product noise, fresh order, ties, singular fallback and exact widths in any follow-up. Leave `computo/` alone.
+
 ## Earlier particle results
 
 **Import `ParticleExtensions` and open `ParticleReview`.** Lean now proves [all three original propositions](../../ParticleReports.lean). Use [`hitComparison`](../../ParticleHitComparison.lean), [`totalComparison`](../../ParticleTotal.lean) and [`clockFitConsistency`](../../ParticleFamilyLimit.lean). [`genealogicalCovariance`](../../ParticleGenealogy.lean) gives the full two-time estimate for bounded Borel marks. [`genealogicalInference`](../../ParticleGenealogicalInference.lean) estimates the threshold covariance on the same run and gives standard-normal pivots. For a positive semidefinite matrix covering both thresholds and totals, use [`jointGenealogicalInference`](../../ParticleG3Inference.lean).
@@ -331,6 +337,8 @@ $$
 
 ## Next goals
 
+**[The adaptive joint CLT is proved](adaptive-joint.md).** [`adaptiveGeneralJointCLT M κ F H hκ hH`](../../ParticleAdaptiveJoint.lean#L68) gives one continuous Gaussian law for the fitted rule and its oracle. The [proof of the exact target](AdaptiveJointTargets.lean#L257) covers all original live tests, records, cuts, masses, clocks and exact evidence, both path topologies, all moments, actual covariance and the uncapped fixed-tolerance evidence CLT. [Public examples](CheckExtensions.lean#L3624) · [Verification](adaptive-joint.md#completion-checks)
+
 ### Completed goals and deferred questions
 
 **[All nine statements are proved](next-proofs.md).** Run `lake env lean research/particle-landscape/NextTargets.lean` to check each proof and its axioms from the public import.
@@ -352,6 +360,8 @@ $$
 The [fixed-row clearance counterexample](../../ParticleTimeTrapClearance.lean) holds on the ridge family for every positive power. Schedules outside the cutoff variation hypothesis remain open. The alternative [F1 argument](branching.md) remains a separate question.
 
 ## Recheck from the project root
+
+**28 December 2026, full adaptive joint CLT.** `lake env lean research/particle-landscape/AdaptiveJointTargets.lean` verifies [the complete goal](AdaptiveJointTargets.lean#L257), the three initial claims and the Taylor identity through the public import. The default build passed 6,178 jobs with the existing unused `hH` warning in `ProofPlan.lean`. The [ten new examples](CheckExtensions.lean#L3624), the rest of the public file, `TimeClosure` and `NextTargets` passed. The public check verified 7,549 declarations. The compiled audit covered 22,880 declarations in 2,144 local modules, including 15,477 in 1,670 particle modules. The audits and direct checks found only `propext`, `Classical.choice` and `Quot.sound`. All 34 Python tests and the deterministic checks passed. All four regenerated numerical files matched the archives byte for byte.
 
 **28 December 2026, time inference at every shrinking rate.** The default build passed 6,136 jobs with the existing unused `hH` warning in `ProofPlan.lean`. The full public example file passed, including [13 new examples](CheckExtensions.lean#L3491). The [six statements](TimeClosure.lean#L125), both compact calls, the measurability lemma and the [nine earlier targets](NextTargets.lean#L97) passed. The public import check verified 7,343 declarations. The compiled audit covered 22,380 declarations from 2,102 local modules, including 14,977 from 1,628 particle modules. Both audits and direct checks of the six statements and ten additional results found only `propext`, `Classical.choice` and `Quot.sound`. All 34 Python tests and the deterministic checks passed, including 1,400 new rational grid comparisons. Both split-window summaries and the rare-clock and scale-clock CSVs matched the archives byte for byte.
 
@@ -414,6 +424,7 @@ lake build
 lake env lean research/particle-landscape/CheckExtensions.lean
 lake env lean research/particle-landscape/NextTargets.lean
 lake env lean research/particle-landscape/TimeClosure.lean
+lake env lean research/particle-landscape/AdaptiveJointTargets.lean
 python3 research/particle-landscape/check_exports.py
 lake env lean research/particle-landscape/AuditExtensions.lean
 python3 -m unittest discover -s numerical

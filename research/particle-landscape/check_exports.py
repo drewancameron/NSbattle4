@@ -31,6 +31,8 @@ def public_names():
 def main():
     names = list(public_names())
     required = {f"ParticleReview.{name}" for name in (
+        "adaptiveGeneralJointCLT", "RawConclusions", "rawJointCov", "rawCompanions",
+        "raw_likelihoodCompanion", "AdaptiveRule.evidence_projection", "raw_stopped_evidence_clt",
         "Conull.map_mass_angle", "Conull.exists_stable_of_reversible", "Conull.exists_presentation",
         "Conull.rankedCLT", "Conull.Presentation.Realizes", "Conull.Presentation.targetLive_inputs_ae",
         "Conull.Presentation.observations_ae", "Conull.Presentation.supportedJointCLT",

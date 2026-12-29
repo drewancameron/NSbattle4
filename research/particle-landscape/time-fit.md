@@ -143,7 +143,7 @@ For every fixed $\lambda>0$, [`cube_bracket_close`](../../ParticleTimeBracketClo
 
 ## First assignments
 
-The goal of this deferred project is to compute certified enclosures for the two finite probabilities. Start with one mass and threshold and a model that supplies verified enclosures for $\psi$. The following steps are proposed.
+This deferred numerical project is separate from the [proved adaptive joint CLT](adaptive-joint.md). Its goal is to compute certified enclosures for the two finite probabilities. Start with one mass and threshold and a model that supplies verified enclosures for $\psi$. The following steps are proposed.
 
 1. **Astra, continuous bounds.** Minorize the lower indicator by a linear ramp from zero to one on $[y,y+\eta]$. Majorize the upper indicator by the ramp on $[y-w-\eta,y-w]$. Prove the composed tests have Lipschitz constant at most $w e^u/(u\eta)$ in the sum of absolute coordinate distances, including at zero coordinates.
 2. **Astra, polynomial error.** Bound the uniform error of the tensor Bernstein approximation of degree $m\ge1$ per coordinate by $Jw e^u/(2u\eta\sqrt m)$ using the binomial variance. Show the widened bracket closes as $j$ increases, $\eta$ decreases to zero and this bound vanishes.

@@ -142,6 +142,7 @@ public import ParticleAdaptiveHitGrowth
 public import ParticleAdaptiveRaw
 public import ParticleRawAgreement
 public import ParticleRawVariance
+public import ParticleAdaptiveJoint
 
 /-! # Joint limit for strict thresholds, records and completed marked totals
 

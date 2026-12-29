@@ -2,6 +2,8 @@
 
 [Research map](README.md) · [Lean handoff](next-session.md)
 
+**[The adaptive joint CLT is proved](adaptive-joint.md).** [`adaptiveGeneralJointCLT M κ F H hκ hH`](../../ParticleAdaptiveJoint.lean#L68) gives one continuous Gaussian law for the fitted rule and its oracle. The [proof of the exact target](AdaptiveJointTargets.lean#L257) covers all original live tests, records, cuts, masses, clocks and exact evidence, both path topologies, all moments, actual covariance and the uncapped fixed-tolerance evidence CLT. [Public examples](CheckExtensions.lean#L3624) · [Verification](adaptive-joint.md#completion-checks)
+
 **Earlier results and open problems · 22 December 2026**
 
 **[Raw survivor tuning has the same fixed-horizon limits and moments as its deterministic oracle](#raw-survivor-covariance-tuning).** For $\kappa>0$ use $\kappa$ times the survivor covariance, with identity fallback at singularity. The [joint paths and capped reports](../../ParticleAdaptiveRaw.lean) have a Gaussian limit whose covariance uses the true constrained prior. [The moment transfer](raw-variance.md) gives scaled bias and actual covariance under the same second-moment assumptions. [The matrix criterion](../../ParticleMatrixGrowth.lean) and [the population limits](../../ParticleRawGrowth.lean) give logarithmic variance growth at sufficiently many fixed attempts.

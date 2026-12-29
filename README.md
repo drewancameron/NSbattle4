@@ -2,6 +2,8 @@
 
 Nested sampling estimates the evidence $Z = \int L(x)p(x)\,dx$ by repeatedly removing the lowest-likelihood live particle and replacing it with a new one. This repository proves in Lean 4 how the errors in the evidence estimate, averages over the live population and the prior mass at the cutoff fluctuate **together** when replacements use a fixed number of Metropolis attempts. The main theorem is `NestedSampling.generalJointCLT`. [Read the theorem and its proof](Solution.lean#L17)
 
+**Adaptive proposals.** [`ParticleReview.adaptiveGeneralJointCLT`](ParticleAdaptiveJoint.lean#L68) proves that estimating the proposal covariance from the surviving particles preserves the joint Gaussian limit of the deterministic oracle. [Theorem and examples](#adaptive-proposal-covariance)
+
 The literature review compares the sampler with last-particle splitting, Fleming–Viot systems and branching systems with extreme selection. It also derives a fixed-level survival estimate and the leading covariance between two live labels. [Particle systems with killing and selection](PARTICLE_SYSTEMS_LITERATURE_REVIEW.md)
 
 An analytical consequence of the joint CLT is that finite Gaussian Metropolis replacement strictly increases clock variance above the ideal Poisson benchmark. The excess equals twice the integrated parent–child covariance of the clock response. [Proof and Gaussian check](CLOCK_VARIANCE_EXCESS.md)
@@ -15,6 +17,16 @@ The theorem applies in dimension $d \ge 2$ to a positive, normalized $C^2$ prior
 - **Joint path limit.** Fix a horizon $H \ge 0$ and measure time in units of $N$ deletions. Center the observations at their deterministic limits and multiply by $\sqrt{N}$. As $N$ grows, the raw vector converges in distribution in the Skorokhod $J_1$ topology. Its polygonal interpolation converges in distribution in the uniform topology. A single continuous, centered Gaussian law describes the historical records, moving cuts, live averages, current and revealed cutoff masses, their logarithmic clocks, and completed evidence. The function `limitCov` gives the covariance between any two coordinates at any two times. [Path theorem](FullObservationPathLimit.lean) · [Gaussian law](FullObservationGaussian.lean)
 - **Moments and bias.** Both path versions satisfy convergence of supremum moments and mixed moments at finitely many observation times. On the original observation scale, the bias is $o(N^{-1/2})$ uniformly in time, and $N$ times the covariance converges to `limitCov` uniformly over pairs of times. The proof also bounds the errors in the live, mass and clock approximations on the sampler’s own probability space. [Path moments](FullObservationMoments.lean) · [Observation moments](model/Challenge.lean#L734) · [Companion estimates](model/Challenge.lean#L774)
 - **Evidence at the stopping time.** The total estimate is the weighted sum of discarded likelihoods plus the remaining weight times the post-replacement live likelihood mean. The theorem gives the joint fluctuations of both components and their total. For a tolerance $\delta>0$, the sampler stops at the first event where the live remainder is strictly less than $\delta$ times the discarded sum. If $H$ exceeds the deterministic crossing time $t_\delta$, the stopping index divided by $N$ converges in probability to $t_\delta$, and the reported total, centered at $Z$ and scaled by $\sqrt{N}$, has the Gaussian limit of the evidence coordinate at that time. [Estimator and stopping rule](model/Challenge.lean#L217) · [Joint evidence limit](ExtendedEvidencePathLimit.lean) · [Stopping theorem](StoppingPath.lean#L206)
+
+## Adaptive proposal covariance
+
+At each event the sampler fits $\kappa>0$ times the empirical covariance of all $N-1$ survivors, including tied copies and the future seed. A singular fit gives the identity. The oracle uses the covariance of the constrained prior at the corresponding deterministic time, with the same multiplier. Both algorithms use the same number of Metropolis attempts. [Fitted rule](ParticleAdaptiveRawRule.lean) · [Oracle](ParticleAdaptiveRawRows.lean)
+
+For every original model, test family and finite $H\ge0$, **one continuous Gaussian law** describes both algorithms. It covers the full vector of records, moving cuts, live means, masses, clocks and evidence, with both path limits, all moment conclusions, and uniform limits for the scaled bias and actual covariance. The [covariance formula](ParticleRawJointDefs.lean#L22) uses the time-dependent oracle kernel in both arguments.
+
+For fixed $\delta>0$, the first strict evidence stop exists on every stream. When $t_\delta<H$, the stopping index divided by $N$ converges in probability to $t_\delta$ and the reported evidence has the Gaussian limit at that crossing. The estimator uses exact deletion weights and the live mean after replacement.
+
+Import `ParticleExtensions` and open `NestedSampling ParticleReview`. The call `adaptiveGeneralJointCLT M κ F H hκ hH` supplies the common law and both sets of conclusions. [Proof guide](research/particle-landscape/adaptive-joint.md) · [Exact target check](research/particle-landscape/AdaptiveJointTargets.lean#L257) · [Ten examples](research/particle-landscape/CheckExtensions.lean#L3624) · [Other particle results](research/particle-landscape/README.md)
 
 ## Broader kernels, priors and likelihoods
 
@@ -102,16 +114,19 @@ With the Lean toolchain manager `elan` installed, run these commands from the re
 
 ```sh
 lake build Solution PosteriorInference ParticleExtensions
+lake env lean research/particle-landscape/AdaptiveJointTargets.lean
 lake env lean --stdin <<'LEAN'
 import Solution
 import PosteriorInference
 import ParticleExtensions
 #check NestedSampling.generalJointCLT
+#check ParticleReview.adaptiveGeneralJointCLT
 #check NestedSampling.exists_jointStoppedEvidence_clt
 #check NestedSampling.reportedPosterior_nonconstant_standardNormal
 #check ParticleReview.jointGenealogicalCovariance
 #check ParticleReview.jointGenealogicalInference
 #print axioms NestedSampling.generalJointCLT
+#print axioms ParticleReview.adaptiveGeneralJointCLT
 #print axioms ParticleReview.jointGenealogicalInference
 LEAN
 ```

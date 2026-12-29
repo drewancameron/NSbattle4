@@ -2,6 +2,8 @@
 
 **28 December 2026** · [Lean handoff](next-session.md#next-goals) · [Endpoint derivation](endpoint-plan.md) · [Moment examples](moment-review.md) · [Horizon test](horizon-review.md)
 
+**[The adaptive joint CLT is proved](adaptive-joint.md).** [`adaptiveGeneralJointCLT M κ F H hκ hH`](../../ParticleAdaptiveJoint.lean#L68) gives one continuous Gaussian law for the fitted rule and its oracle. The [proof of the exact target](AdaptiveJointTargets.lean#L257) covers all original live tests, records, cuts, masses, clocks and exact evidence, both path topologies, all moments, actual covariance and the uncapped fixed-tolerance evidence CLT. [Public examples](CheckExtensions.lean#L3624) · [Verification](adaptive-joint.md#completion-checks)
+
 **[Time inference at every shrinking rate](time-fit.md) · [Public calls](CheckExtensions.lean#L3491).** All [six statements](TimeClosure.lean#L125) are proved. For $d\ge4b$ and every deterministic $\delta_N>0$ tending to zero, [`TimeClosure.upper`](../../ParticleTimeClosureDefs.lean) uses $N^{2b/d-1/2}\sqrt{\widehat W}$ as the Gaussian coefficient. A zero pilot gives rank coefficient one in this fitted law because `Real.log 0 = 0`. The earlier `meshTimeUpper` sets this coefficient to zero for $d>4b$. Keep the exact positive crossing, the sign $t_N-K/N$, the original first strict hit after replacement and all tied survivors.
 
 **[Nine goal 8 results proved](next-proofs.md) · [Exact public checks](NextTargets.lean#L97).** Above the mesh the [joint projections](../../ParticleBandProjectedCuts.lean) of proportional deficits and corrected evidence give [time laws and moments](../../ParticleTimeBandEndpoint.lean) at and above $d=4b$. The [live layers](../../ParticleBandLayerMoments.lean) have actual second moments, and the [absence formula](../../ParticleBandAbsence.lean) is uniform over deterministic Borel sets. At a positive mesh ratio the [critical corrected pivot](../../ParticleTimePilotPivot.lean) uses a recorded live minimum. The [ridge family](../../ParticleTimeTrapClearance.lean) has infinite positive moments for fixed-level clearance on every row. [Remaining questions](next-session.md#next-goals)
@@ -10,6 +12,7 @@
 
 | Status | Work | Result or target | Use |
 |---|---|---|---|
+| **Proved** | [Full adaptive joint CLT](adaptive-joint.md) | One common law for both algorithms with all original conclusions | [Public examples](CheckExtensions.lean#L3624) and [proof of the exact target](AdaptiveJointTargets.lean#L257). |
 | Proved | [Strict stop and ranks](endpoint-plan.md#exact-bridge-between-ranks-and-totals) | Exact count identity and expansion (1) with the empirical rank moment | Fix the sign, centre and event index. |
 | Proved | [One rare cut](endpoint-plan.md#rare-births-on-a-fixed-prefix) | Integrated conditional birth error (2), discounted tail (3), scalar Laplace transform | Recover the E2 coefficient from the quadratic expansion. |
 | Proved | [Joint law](endpoint-plan.md#a-bounded-transform-and-the-joint-gaussian-coordinate) | Finite rank intervals and the Gaussian evidence coordinate on the same row | Identify the time distribution including the critical dimension. |
@@ -49,7 +52,7 @@ The fixed-level [moderate deviations](../../ParticleModerateLaw.lean), [batch re
 
 ## First implementation sequence
 
-The following sequence records the completed fixed-proposal mesh work.
+The following sequence records the completed fixed-proposal mesh work. The [adaptive proof](adaptive-joint.md) uses a fixed horizon and a fixed positive tolerance.
 
 Use `ParticleExtensions` and `ParticleReview.Shrinking`. Share a single definition $Y_k(a)=N\,\mathrm{gridTotal}_k(1_{\{z<a/N\}})$, with $z$ the prior rank. Let $q_k$ be the live maximum rank after event $k$, $K$ the first strict evidence stop, $Z$ the evidence and $t_N$ the exact fluid crossing.
 
@@ -75,6 +78,28 @@ For $\delta_N=N^{-2}$ the [more general test](occupancy-review.md#the-occupancy-
 **Above the mesh**, $N\delta_N\to\infty$, let $r_N=e^{-t_N}$ and $s_N=\sqrt{r_N/N}$. [`gaussian_cutoff_band`](../../ParticleBandCutoff.lean) now gives $q_K-r_N=O_{\Pr}(s_N)$. One [error estimate](../../ParticleBandTotal.lean) gives a common $B$ for the two strict totals at $r_N\pm As_N$. Choose $A>B+1$. Off the exceptional events, $|v_K-r_N|<s_N$ and each total is within $Bs_N$ of its level. The [exact bridge](../../ParticleBandBridge.lean) gives $r_N-As_N\le q_K<r_N+As_N$. [The choice of centre](band-review.md#why-the-exact-centre-matters) affects this scale.
 
 [Historical avoidance](../../ParticleBandAvoid.lean) is exponential up to uniform absolute error in $\{z<2r_N\}$. The [live bounds](../../ParticleBandLaw.lean) use strict inner and outer cuts. A [vanishing difference of budgets](../../ParticleBandClear.lean) gives the exponential formula at the exact fluid cut. [`gaussian_band_cutoff`](../../ParticleBandFluctuation.lean) gives a nondegenerate Gaussian law inside the band. [`gaussian_band_strip`](../../ParticleBandStripLimit.lean) combines this law with the entrance probability at each fixed offset. [The joint law](../../ParticleBandJoint.lean) identifies the same draw across levels. The [uniform profile](../../ParticleBandProfile.lean) includes the tied maximum. [Proof](band-review.md#one-gaussian-draw-for-the-whole-band)
+
+## A shorter route to adaptive evidence
+
+The [likelihood argument](../../ParticleRawLikelihood.lean) proves the special live comparison in [phase 1](adaptive-joint.md#phase-1-live-likelihood-and-completed-evidence). The [uniform comparison for all original live tests](adaptive-joint.md#phase-2-all-original-live-tests) supplies the live coordinates in the full theorem.
+
+For fixed $H$ and $\kappa>0$ the [raw survivor covariance rule and oracle](raw-variance.md) use their own rows. All $N-1$ survivors enter the fit, including the future seed, with divisor $N-1$ and the prescribed fallback at singularity. For $L=G(z)$ the proof combines [continuity of `likelihoodMass`](../../StoppingCrossing.lean) with the physical moments of the unit cut and the current maximum.
+
+Let $\Lambda_k$ be the historical measure divided by $N$, $\mu_k$ the live empirical probability, $C_a=1_{\{z<a\}}$ and $\omega_G$ the modulus of continuity. The [strip estimate](../../ParticleRawLiveBound.lean) gives on every row
+$$
+ \left|\mu_k L-\Lambda_k(C_a L)-G(a)(1-\Lambda_k C_a)\right|
+ \le \omega_G(|q_k-a|)\,|1-\Lambda_k C_a| .
+$$
+For $q_k\ge a$ the excess live labels lie in $[a,q_k]$, and no earlier deletion entered the strict cut. For $q_k<a$ all live labels are inside and the excess historical labels are deletions in $[q_k,a)$. At equality the correction is exact. This follows from [population balance](../../ParticleAdaptiveRecords.lean) and uses the same shift as [G4.45](../../ParticleAdaptiveGridExpansion.lean).
+
+Take $a=e^{-t}$ and $k=\lfloor Nt\rfloor$. The fractional birth costs at most $2/N$. Uniform cutoff consistency and higher unit-cut moments give a vanishing root-$N$ error in supremum $L^2$. For the raw Gaussian record field $\Xi$, the live likelihood limit is therefore
+$$
+ V_t=\Xi_t(C_aL)-G(a)\Xi_t(C_a),\qquad
+ \mathcal E_t=e^{-t}\Xi_t(L)+\int_0^t e^{-s}(\Xi_s(L)-V_s)\,ds .
+$$
+The [completed evidence projection](../../ParticleRawEvidenceProjection.lean) has uniform scaled error at most $1/\sqrt N$ with the exact deletion weights. The [common Gaussian law](../../ParticleRawSourceLaw.lean) uses [`rawXiCov`](../../ParticleAdaptiveRawCovariance.lean) in both slots. [Actual covariances](../../ParticleRawObservationScale.lean) converge after scaling by $N$. The [crossing gap](../../ParticleRawGapLLN.lean) localizes the [uncapped fixed-tolerance report](../../ParticleRawRandomTime.lean).
+
+The [examples](CheckExtensions.lean#L3624) include $H=0$, repeated coordinates, constant marks, singular fits and partial cells. Shrinking adaptive tolerances need separate estimates because the proposal scale changes with the live cloud.
 
 ## Rates and further work
 

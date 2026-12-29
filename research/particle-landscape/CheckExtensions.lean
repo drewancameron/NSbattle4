@@ -3620,3 +3620,171 @@ example (K : Set (Ioi (0:ℝ))) (hK : IsCompact K) (ε : ℝ) (he : 0 < ε) :
   cube_bracket_close M hx hdim one_pos ν hν K hK ε he
 
 end TimeCube
+
+section AdaptiveJoint
+open scoped Topology
+variable {m l : ℕ} (M : Model d) (κ : ℝ) (F : Tests M m l) (H : ℝ)
+
+-- The law is fixed before the algorithm, also on the singleton horizon.
+example (hκ : 0 < κ) :
+    ∃ ν : ProbabilityMeasure (LimitPaths 0 (Coord m l)), RawGaussianLaw M κ F 0 ν ∧
+      RawConclusions (rawRule M κ) κ F 0 ν ∧ RawConclusions (rawOracleRule M κ) κ F 0 ν := by
+  obtain ⟨_,_,_,ν,hg,both⟩ := adaptiveGeneralJointCLT M κ F 0 hκ le_rfl
+  exact ⟨ν,hg,both _ (.inl rfl),both _ (.inr rfl)⟩
+
+-- The actual live-evidence and two-time evidence covariances on both rows.
+example (hκ : 0 < κ) (hH : 0 ≤ H) (i : Fin l) (ε : ℝ) (he : 0 < ε) :
+    ∀ A : AdaptiveRule M, A = rawRule M κ ∨ A = rawOracleRule M κ →
+      ∀ᶠ n in atTop, ∀ s t : ClockInterval H,
+        |population n * covEntry (runLaw M.toSamplerData n) (A.observe F n) s (.live i) t .evidence -
+          rawJointCov M κ F s (.live i) t .evidence| < ε ∧
+        |population n * covEntry (runLaw M.toSamplerData n) (A.observe F n) s .evidence t .evidence -
+          rawJointCov M κ F s .evidence t .evidence| < ε := by
+  obtain ⟨_,_,_,_,_,both⟩ := adaptiveGeneralJointCLT M κ F H hκ hH
+  intro A hA
+  filter_upwards [(both A hA).observation.covariance ε he] with n hn s t
+  exact ⟨hn s t _ _,hn s t _ _⟩
+
+-- Both masses have the negative sign and both log clocks the positive sign.
+example (hκ : 0 < κ) (hH : 0 ≤ H) (A : AdaptiveRule M)
+    (hA : A = rawRule M κ ∨ A = rawOracleRule M κ) (h : CutoffKind) :
+    VanishesInL2 M H (fun n ω t =>
+      A.scaled F n ω t (massCoord h) + r t * A.scaled F n ω t (.cut F.oneIndex)) ∧
+    VanishesInL2 M H (fun n ω t =>
+      A.scaled F n ω t (clockCoord h) - A.scaled F n ω t (.cut F.oneIndex)) :=
+  ⟨(rawCompanions F hκ hH hA).mass h,(rawCompanions F hκ hH hA).clock h⟩
+
+-- At N = 2 and H = 3/4, the second birth has half its usual 1/N weight
+-- in the interpolated record. The evidence still uses only event 1.
+example (A : AdaptiveRule M) (ω : Noise M.toSamplerData 0) (f : Point d → ℝ) :
+    A.recordAt 0 ω (3/4) f = A.recordMean 0 ω 1 f + f (A.birth 0 ω 2) / 4 ∧
+    polygon (3/4) 2 (A.scaled F 0 ω) (3/4) .evidence =
+      Real.sqrt 2 * (A.totalAtIndex 0 ω 1 - M.evidence) := by
+  have he : completed 0 (3/4) = 1 := by norm_num [completed,population]
+  constructor
+  · simp only [AdaptiveRule.recordAt,he,population]
+    norm_num
+    ring
+  · simp [polygon,AdaptiveRule.scaled,AdaptiveRule.observe,centre,he,population]
+
+-- Inside the partial last cell the right knot is H. The value at 5/8
+-- is halfway between 1/2 and H = 3/4 in every coordinate.
+example (A : AdaptiveRule M) (ω : Noise M.toSamplerData 0) (i : Coord m l) :
+    polygon (3/4) 2 (A.scaled F 0 ω) (5/8) i =
+      (1/2) * A.scaled F 0 ω (1/2) i + (1/2) * A.scaled F 0 ω (3/4) i := by
+  norm_num [polygon, min_def]
+
+-- Any fixed tolerance, at the actual first strict hit, with no index cap.
+example (hκ : 0 < κ) {δ t : ℝ} (hδ : 0 < δ) (ht : 0 < t)
+    (hc : remainderCentre M t = δ * deadCentre M t) (hH : t < H)
+    (A : AdaptiveRule M) (hA : A = rawRule M κ ∨ A = rawOracleRule M κ) :
+    (∀ n, AEMeasurable (fun ω => A.hitIndex n ω δ) (runLaw M.toSamplerData n)) ∧
+    (∀ n ω, A.hitExists n ω δ) ∧
+    (∀ ε : ℝ, 0 < ε → Tendsto (fun n => runLaw M.toSamplerData n
+      {ω | ε ≤ |(A.hitIndex n ω δ : ℝ) / population n - t|}) atTop (𝓝 0)) ∧
+    TendstoInDistribution (fun n ω => Real.sqrt (population n) *
+      (A.totalAtIndex n ω (A.hitIndex n ω δ) - M.evidence))
+      atTop id (runLaw M.toSamplerData)
+        (gaussianReal 0 (rawJointCov M κ F t .evidence t .evidence).toNNReal) := by
+  obtain ⟨_,_,_,_,_,both⟩ := adaptiveGeneralJointCLT M κ F H hκ (ht.le.trans hH.le)
+  obtain ⟨u,_,_,unique,hm,he,limit⟩ := (both A hA).stopped δ hδ
+  obtain rfl := unique t ht hc
+  exact ⟨hm,he,limit hH⟩
+
+end AdaptiveJoint
+
+section AdaptiveSpecialExamples
+variable {d m l : ℕ} (M : Model d) {κ H : ℝ}
+
+-- Every selection on the N = 2 row uses the fallback. The sole survivor
+-- has zero empirical covariance for every cloud and every fresh order.
+example (hκ : 0 < κ) (k : ℕ) (X : Label 0 → Point d) (o : OrderCode 0) :
+    (rawRule M κ).select 0 k X o = gaussianSchedule M 1 := by
+  let : NeZero d := ⟨by have := M.dim; omega⟩
+  have hz (Y : Fin (0+1) → Point d) : empiricalCov Y = 0 := by
+    ext i j
+    simp [empiricalCov, survivorCenter]
+  rw [rawRule_select, rawMatrix, rawFit_eq_ite_det hκ, hz, Matrix.det_zero, ite_eq_left rfl]
+
+-- If the initial cloud repeats one point, all survivors coincide at the
+-- first selection. The fit is singular for every population and fresh order.
+example (hκ : 0 < κ) (n : ℕ) (x : Point d) (e : ℕ → EventNoise M.toSamplerData n) :
+    let A := rawRule M κ
+    let ω : Noise M.toSamplerData n := (fun _ => x, e)
+    let X := A.live n ω 0
+    let o := (e 0).1
+    let Y := X ∘ (victim M.toSamplerData X o).succAbove
+    (∀ j : Fin (n+1), Y j = x) ∧ empiricalCov Y = 0 ∧ (empiricalCov Y).det = 0 ∧
+      rawMatrix M κ X o = 1 ∧ A.select n 0 X o = gaussianSchedule M 1 := by
+  intro A ω X o Y
+  let : NeZero d := ⟨by have := M.dim; omega⟩
+  have hy (j : Fin (n+1)) : Y j = x := rfl
+  have hcentre (i : Fin d) : survivorCenter Y i = x i := by
+    simp [survivorCenter, hy]
+    field_simp
+  have hz : empiricalCov Y = 0 := by
+    ext i j
+    simp [empiricalCov, hcentre, hy]
+  have hd : (empiricalCov Y).det = 0 := by rw [hz, Matrix.det_zero]
+  have hm : rawMatrix M κ X o = 1 := by
+    change rawFit κ n Y = 1
+    rw [rawFit_eq_ite_det hκ, ite_eq_left hd]
+  exact ⟨hy, hz, hd, hm, (rawRule_select M κ n 0 X o).trans (by rw [hm])⟩
+
+-- All N copies lie on the initial cutoff. A strict historical cut counts
+-- none, whereas the live mean minus that cut retains the full mark.
+example (A : AdaptiveRule M) (n : ℕ) (x : Point d) (e : ℕ → EventNoise M.toSamplerData n)
+    (f : Point d → ℝ) :
+    let ω : Noise M.toSamplerData n := (fun _ => x, e)
+    let q := A.currentMass n ω 0
+    q = M.mass x ∧ (∀ j : Label n, M.mass (A.live n ω 0 j) = q) ∧
+      A.recordMean n ω 0 (cutTest M q f) = 0 ∧
+      A.liveMean n ω 0 f - A.recordMean n ω 0 (cutTest M q f) = f x := by
+  intro ω q
+  have hq : q = M.mass x := (A.mass_deleted_succ n ω 0).symm
+  have hx (j : Label n) : A.live n ω 0 j = x := rfl
+  have hc : A.recordMean n ω 0 (cutTest M q f) = 0 := by
+    simp [AdaptiveRule.recordMean, AdaptiveRule.liveMean, cutTest, hx, hq]
+  refine ⟨hq, fun _ => hq.symm, hc, ?_⟩
+  rw [hc, sub_zero]
+  simp [AdaptiveRule.liveMean, hx, Label]
+  field_simp
+
+-- Adding likelihood twice creates two distinct record slots for the same
+-- test. Their contrast and the constant live mark are both point masses
+-- at zero under one joint law, including at the singleton horizon.
+example (F : Tests M m l) (hκ : 0 < κ) (hH : 0 ≤ H) :
+    let G := evidenceTests M (evidenceTests M F)
+    ∃ ν : ProbabilityMeasure (LimitPaths H (Coord (m+2) l)),
+      RawGaussianLaw M κ G H ν ∧
+      RawConclusions (rawRule M κ) κ G H ν ∧ RawConclusions (rawOracleRule M κ) κ G H ν ∧
+      ν.toMeasure.map (fun w => w ⟨0, le_rfl, hH⟩ (.cut G.oneIndex)) = Measure.dirac 0 ∧
+      ∀ t : ClockInterval H,
+        ν.toMeasure.map (fun w => w t (.record 0) - w t (.record (Fin.succ 0))) = Measure.dirac 0 ∧
+        ν.toMeasure.map (fun w => w t (.live G.oneIndex)) = Measure.dirac 0 := by
+  intro G
+  obtain ⟨_, _, hC, ν, hG, both⟩ := adaptiveGeneralJointCLT M κ G H hκ hH
+  refine ⟨ν, hG, both _ (.inl rfl), both _ (.inr rfl), ?_, fun t => ?_⟩
+  · let t : ClockInterval H := ⟨0, le_rfl, hH⟩
+    have hz : rawJointCov M κ G t (.cut G.oneIndex) t (.cut G.oneIndex) = 0 := by
+      simp [t, rawJointCov, projectField, G.one_eq, cutTest_r_zero, rawXiCov,
+        rawBackward_eq_of_le M κ (le_refl (0:ℝ)), testCov]
+    simpa only [Fin.sum_univ_one, one_mul, hz, Real.toNNReal_zero, gaussianReal_zero_var] using
+      (hG.2 1 (fun _ => t) (fun _ => .cut G.oneIndex) (fun _ => 1)).2
+  constructor
+  · have h := (hG.2 2 (fun _ => t) ![.record 0, .record (Fin.succ 0)] ![1, -1]).2
+    have h₀ : G.record 0 = M.likelihood := rfl
+    have h₁ : G.record 1 = M.likelihood := rfl
+    simpa [Fin.sum_univ_two, h₀, h₁, rawJointCov, projectField,
+      sub_eq_add_neg, gaussianReal_zero_var] using h
+  · have hz : rawJointCov M κ G t (.live G.oneIndex) t (.live G.oneIndex) = 0 := by
+      rcases t.2.1.eq_or_lt with ht | ht
+      · simp [rawJointCov, projectField, liveProjection, G.one_eq, ← ht, rawXiCov,
+          rawBackward_eq_of_le M κ (le_refl (0:ℝ)), testCov]
+      · have hmass : r t ∈ Ioo (0:ℝ) 1 :=
+          ⟨Real.exp_pos _, Real.exp_lt_one_iff.mpr (neg_neg_of_pos ht)⟩
+        simp [rawJointCov, projectField, liveProjection, G.one_eq, ht.ne', hC.surface_unit _ hmass]
+    simpa [Fin.sum_univ_one, hz, gaussianReal_zero_var] using
+      (hG.2 1 (fun _ => t) (fun _ => .live G.oneIndex) (fun _ => 1)).2
+
+end AdaptiveSpecialExamples
