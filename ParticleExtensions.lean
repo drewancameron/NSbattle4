@@ -1,5 +1,60 @@
 module
 
+public import ParticleWeightedReports
+public import ParticleIntrinsicUnbounded
+public import ParticleIntrinsicRare
+public import ParticleIntrinsicSequence
+public import ParticleSectionHigherPool
+public import ParticleSectionHigherError
+public import ParticleSectionMeanSquarePool
+public import ParticleSectionResponseReports
+public import ParticleSectionResponseProjection
+public import ParticleSectionResponseChecks
+public import ParticleSectionPrimitiveShell
+public import ParticleSectionSmallTests
+public import ParticleSectionPosterior
+public import ParticleSectionPhysical
+public import ParticleGrowingPrior
+public import ParticleSectionMaxShell
+public import ParticleSharedDiagonal
+public import ParticleSharedDriftExample
+public import ParticleSharedSquareGap
+public import ParticleSlicePlateau
+public import ParticlePoolAuxiliary
+public import ParticlePoolControl
+public import ParticlePoolGibbs
+public import ParticlePoolObstruction
+public import ParticlePoolPhysical
+public import ParticlePoolPlateau
+public import ParticlePoolSeparation
+public import ParticleLocationSampling
+public import ParticleLocationAxes
+public import ParticleLocationObserved
+public import ParticleHardConditional
+public import ParticleHardEndpoint
+public import ParticleHardJump
+public import ParticleGatePhysical
+public import ParticleGateIdentifiable
+public import ParticleGateInterval
+public import ParticleMixCoin
+public import ParticleMixDeadline
+public import ParticleMixExamples
+public import ParticleMixRidge
+public import ParticleMenuExamples
+public import ParticleMenuReports
+public import ParticleMenuDeadline
+public import ParticleAdaptiveDeadlineLaw
+public import ParticleTwinPeaksSaddle
+public import ParticleAdaptiveExamples
+public import ParticleAdaptiveZeroPrior
+public import ParticleAdaptivePrior
+public import ParticleAdaptiveSupportEndpoint
+public import ParticleAdaptiveZeroLLN
+public import ParticleAdaptiveZeroSupport
+public import ParticleSupportEndpoint
+public import ParticleSupportMiss
+public import ParticleTwinPeaksCuts
+public import ParticleCurvedRidge
 public import ParticleTimeClosure
 public import ParticleTimeFitEndpoint
 public import ParticleTimeFitInterval
@@ -145,6 +200,12 @@ public import ParticleRawVariance
 public import ParticleAdaptiveJoint
 
 /-! # Joint limit for strict thresholds, records and completed marked totals
+
+For continuously mixed target moves use `ParticleReview.Mix.scoreCLT`
+or `Mix.atomlessCLT`, then `MixInference.compare_integrable`. The feature
+means that set the mixing weight may be unbounded and integrable. The
+reported marks are bounded. Use `Stopped.total_deadline` and
+`Stopped.posterior_deadline` for finite searches with actual moments.
 
 For any standard Borel probability and measurable real score,
 `ParticleReview.RandomRank.scoreCLT` supplies a ranked presentation.

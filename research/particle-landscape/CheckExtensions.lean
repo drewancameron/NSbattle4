@@ -3788,3 +3788,1499 @@ example (F : Tests M m l) (hκ : 0 < κ) (hH : 0 ≤ H) :
       (hG.2 1 (fun _ => t) (fun _ => .live G.oneIndex) (fun _ => 1)).2
 
 end AdaptiveSpecialExamples
+
+section AdaptivePriorExamples
+open ParticleReview.Conull
+open scoped Topology
+variable {m : ℕ} {κ δ t : ℝ}
+
+open TwinPeaks in
+example :
+    RandomRank.above unitDraw score (13/4) = 31/32 ∧ IsConnected {x | 13/4 < score x} ∧
+    RandomRank.above unitDraw score (7/2) = 15/16 ∧ ¬ IsPreconnected {x | 7/2 < score x} :=
+  ⟨above_low,connected_low,above_saddle,disconnected_saddle⟩
+
+open TwinPeaks in
+example :
+    RandomRank.above unitDraw score 4 = 3/4 ∧ ¬ IsPreconnected {x | 4 < score x} ∧
+    {x | 4 < score x} = Ioo 0 (1/2) ∪ Ioo (5/8) (7/8) ∧
+    connectedComponentIn {x | 4 < score x} (1/4) = Ioo 0 (1/2) ∧
+    connectedComponentIn {x | 4 < score x} (3/4) = Ioo (5/8) (7/8) :=
+  ⟨above_four,disconnected_four,cut_four,components_four⟩
+
+-- The strict cut discards the lower peak at its height of five.
+open TwinPeaks in
+example :
+    RandomRank.above unitDraw score 5 = 1/4 ∧ IsConnected {x | 5 < score x} ∧
+    {x | 5 < score x} = Ioo (1/8) (3/8) ∧
+    RandomRank.above unitDraw score (21/4) = 3/16 ∧ IsConnected {x | 21/4 < score x} :=
+  ⟨above_five,connected_five,cut_five,above_high,connected_high⟩
+
+-- Use one representation across both changes in topology.
+example (hm : 0 < m) (hκ : 0 < κ) :
+    ∃ (e : Point 2 → ℝ) (G : Set (Point 2))
+      (h : ScoreEncoding (Plateau.witness m hm) unitDraw TwinPeaks.score e G),
+      let atCut := fun c a : ℝ => (∀ᵐ x ∂(Plateau.witness m hm).prior,
+          (Plateau.witness m hm).mass x < a ↔ c < TwinPeaks.score (e x)) ∧
+        ∃ δ : ℝ, ∃ hδ : 0 < δ, AdaptivePriorStop (Plateau.witness m hm)
+          unitDraw TwinPeaks.score e (TwinPeaks.payoff h) κ hδ (-Real.log a)
+      atCut (13/4) (31/32) ∧ atCut (7/2) (15/16) ∧ atCut 4 (3/4) ∧
+        atCut 5 (1/4) ∧ atCut (21/4) (3/16) := by
+  obtain ⟨e,G,h,all⟩ := TwinPeaks.adaptive_examples hm
+  refine ⟨e,G,h,?_⟩
+  intro atCut
+  have one {c a : ℝ} (hc : RandomRank.above unitDraw TwinPeaks.score c = a)
+      (ha : a ∈ ({31/32,15/16,3/4,1/4,3/16} : Set ℝ)) : atCut c a := by
+    obtain ⟨δ,hδ,stop⟩ := all ha
+    exact ⟨TwinPeaks.ae_cut h hc,δ,hδ,stop hκ⟩
+  exact ⟨one TwinPeaks.above_low (by simp),one TwinPeaks.above_saddle (by simp),
+    one TwinPeaks.above_four (by simp),one TwinPeaks.above_five (by simp),
+    one TwinPeaks.above_high (by simp)⟩
+
+example (hm : 0 < m) (hκ : 0 < κ) :
+    let a := CurvedRidge.prior.real (CurvedRidge.band (1/128))
+    a ∈ Icc (1/128) (1/64) ∧
+    ∃ (e : Point 2 → ℝ × ℝ) (G : Set (Point 2))
+      (h : ScoreEncoding (Plateau.witness m hm) CurvedRidge.prior CurvedRidge.score e G),
+      ∃ δ : ℝ, ∃ hδ : 0 < δ, AdaptivePriorStop (Plateau.witness m hm) CurvedRidge.prior
+        CurvedRidge.score e (CurvedRidge.payoff h) κ hδ (-Real.log a) := by
+  obtain ⟨ha,e,G,h,_,δ,hδ,stop⟩ := CurvedRidge.adaptive_thin hm
+  exact ⟨ha,e,G,h,δ,hδ,stop hκ⟩
+
+variable {E : Type*} [MeasurableSpace E] [StandardBorelSpace E] (π : Measure E)
+  [IsProbabilityMeasure π] {L : E → ℝ}
+
+example (hL : Measurable L) (hp : ∀ y, 0 < L y) (hb : ∃ B : ℝ, ∀ y, |L y| ≤ B)
+    (hm : 0 < m) :
+    ∃ (e : Point 2 → E × ℝ) (G : Set (Point 2)),
+      RandomEncoding (Plateau.witness m hm) π L e G ∧
+      AdaptivePriorLaws (Plateau.witness m hm) π L (fun x => (e x).1) :=
+  adaptivePriorCLT π hL hp hb hm
+
+example (hL : Measurable L) (h0 : ∀ y, 0 ≤ L y) (n : ℕ) :
+    (Measure.pi fun _ : Label n => π).real (RandomRank.zeroCloud L n) =
+      (1 - (π {y | 0 < L y}).toReal) ^ (n+2) :=
+  RandomRank.real_zeroCloud π hL h0 n
+
+example (A : AdaptiveRule M) (f : Point d → ℝ) (n : ℕ) (ω : Noise M.toSamplerData n) :
+    let J := (Finset.Icc 1 (completed n H)).filter (fun j => A.zeroGap f δ n ω j < 0)
+    A.zeroDeadline f δ H n ω = if h : J.Nonempty then J.min' h else 0 :=
+  A.zeroDeadline_search f δ H n ω
+
+example (hL : Measurable L) (h0 : ∀ y, 0 ≤ L y) (hb : ∃ B : ℝ, ∀ y, |L y| ≤ B)
+    (hm : 0 < (π {y | 0 < L y}).toReal) (ht : 0 < m) (hκ : 0 < κ) (hδ : 0 < δ) :
+    let P := Plateau.witness m ht
+    ∃ (e : Point 2 → E × ℝ) (G : Set (Point 2)), RandomEncoding P π L e G ∧
+      ∃ s, FullPriorStop P π L (fun x => (e x).1) κ δ s ∧
+        ∀ H, s < H → ∀ q : ℕ, Tendsto (fun n => population n ^ q *
+          (runLaw P.toSamplerData n).real {ω | (rawRule P κ).zeroDeadline
+            (fun x => L (e x).1) δ H n ω = 0}) atTop (𝓝 0) := by
+  intro P
+  obtain ⟨e,G,h,all⟩ := adaptiveFullPriorCLT π hL h0 hb hm ht
+  obtain ⟨s,stop⟩ := all hκ hδ
+  refine ⟨e,G,h,s,stop,fun H hH => ?_⟩
+  obtain ⟨_,_,_,_,both⟩ := stop.deadline h h0 hb hm hκ hδ hH hL hb
+  exact (both (rawRule P κ) (.inl rfl)).1
+
+end AdaptivePriorExamples
+
+namespace PhysicalMenuExamples
+open ParticleReview.Menu
+open scoped Topology
+variable {d m : ℕ} {M : Model d} {E : Type*} [MeasurableSpace E]
+    {π : Measure E} [IsProbabilityMeasure π] {z L f : E → ℝ}
+    {K : Bool → Fin M.T → Kernel E E} {D : Menu.Lift M π z K}
+    {B δ t H : ℝ} {C : Selector E Bool} {i : ℝ → Bool}
+
+-- The common process can be used before choosing a physical representation.
+example {A : AdaptiveRule M} {O : MenuOracle M} (ha : A.Follows O) (hH : 0 ≤ H)
+    {a : ℕ} (F : Fin a → RecordCutTest d) :
+    ∃ Q : ProbabilityMeasure (LimitPaths H (Fin a)),
+      MenuCutEvaluations M F (menuXiCov M O) Q ∧ MemLp id 2 Q.toMeasure ∧
+      ∀ R : AdaptiveRule M, R.Follows O →
+        TendstoInDistribution (R.recordCutPolygonPath F H) atTop id (runLaw M.toSamplerData)
+          Q.toMeasure := ha.common hH F
+
+-- A model with an arbitrary bounded physical feature and two move schedules.
+example [MeasurableEq E] (h : D.Inference L) (hz : Measurable z)
+    (hf : Measurable f) (hb : ∀ y, |f y| ≤ B) :
+    ∃ bad : Set ℝ, bad.Countable ∧ ∀ b ∉ bad,
+      D.Comparison L (switch z hz f hf b) (fun s => gate b (spreadAt π z f s)) :=
+  h.all_switches hz hf hb
+
+-- The oracle and the fitted algorithm have the same asymptotic evidence variance.
+example (h : D.Comparison L C i) (hL : Measurable L) (hb : ∃ B, ∀ y, |L y| ≤ B) (hδ : 0 < δ) :
+    ∃ V : ℝ, 0 ≤ V ∧ ∀ A : Selector E Bool, A = C ∨ A = clock E i →
+      Tendsto (fun n => population n *
+        variance (fun ζ => D.targetTotal A n ζ (D.targetIndex A L δ n ζ) L) (targetLaw M π n))
+        atTop (𝓝 V) := by
+  obtain ⟨_,hs⟩ := h.stopped hδ
+  obtain ⟨V,hV,both⟩ := hs.total hL hb
+  refine ⟨V,hV,?_⟩
+  rintro A (rfl | rfl)
+  · exact (both _ h.fitted).2.2.2
+  · exact (both _ h.reference).2.2.2
+
+-- A finite deadline needs no consistency assumption on the selector.
+example [MeasurableEq E] (h : D.Stopped L i δ t) (hz : Measurable z)
+    (hL : Measurable L) (h0 : ∀ y, 0 ≤ L y) (hb : ∀ y, |L y| ≤ B)
+    (hδ : 0 < δ) (htH : t < H) (p : ℕ) :
+    Tendsto (fun n => population n ^ p * (targetLaw M π n).real
+      {ζ | D.deadlineMiss C L δ H n ζ}) atTop (𝓝 0) := by
+  apply D.deadline_miss_rate C hL h0 hb hδ h.positive _ _ _ htH p
+  · rw [D.gap_eq hz hL, h.crossing]
+  · simp_rw [D.gap_eq hz hL]
+    exact h.before
+  · simp_rw [D.gap_eq hz hL]
+    exact h.after
+
+-- The one-attempt bridge probability on the higher peak core.
+open TwinPeaks in
+example {x : ℝ} (hx : x ∈ Ioo (1/8:ℝ) (3/8)) :
+    intervalWalk (1/2) x ({y | 4 < score y} \ connectedComponentIn {y | 4 < score y} x) = 2⁻¹ ∧
+    intervalWalk (1/16) x ({y | 4 < score y} \ connectedComponentIn {y | 4 < score y} x) = 0 :=
+  ⟨(Bridge.from_high hx).2.2.1,(Bridge.from_high hx).2.2.2.2.1⟩
+
+-- Stop before the two modes split and after the lower mode disappears.
+open TwinPeaks in
+example (hm : 0 < m) :
+    ∃ (D : Menu.Lift (Plateau.witness m hm) unitDraw (RandomRank.scoreRank unitDraw score)
+          (walks m)) (b : ℝ),
+      D.Comparison score (fit b) (D.switchClock feature b) ∧
+      (∃ δ : ℝ, 0 < δ ∧ D.Stopped score (D.switchClock feature b) δ (-Real.log (31/32))) ∧
+      (∃ δ : ℝ, 0 < δ ∧ D.Stopped score (D.switchClock feature b) δ (-Real.log (3/16))) := by
+  obtain ⟨D,b,_,h,_,_,all⟩ := physical_walk hm
+  have hl := all (13/4) (by norm_num) (by norm_num)
+  have hu := all (21/4) (by norm_num) (by norm_num)
+  rw [above_low] at hl
+  rw [above_high] at hu
+  exact ⟨D,b,h,hl,hu⟩
+
+-- The unique switch occurs before the cut is contained in the reference band.
+open CurvedRidge in
+example (hm : 0 < m) :
+    ∃ D : Menu.Lift (Plateau.witness m hm) prior (RandomRank.scoreRank prior score) (axes m),
+      D.Comparison score fit (D.switchClock feature (15/256)) ∧
+      D.switchClock feature (15/256) 0 = true ∧
+      D.switchClock feature (15/256) switchTime ≠ true := by
+  obtain ⟨D,h,hi,_⟩ := physical_axes hm
+  exact ⟨D,h,(hi 0 le_rfl).mpr switchTime_mem.1,
+    fun he => (lt_irrefl _ ((hi _ switchTime_mem.1.le).mp he))⟩
+
+end PhysicalMenuExamples
+
+namespace ContinuousMixtureExamples
+open ParticleReview.Menu
+open scoped Topology
+variable {d m r : ℕ} {M : Model d} {E : Type*} [MeasurableSpace E] [MeasurableEq E]
+    {π : Measure E} [IsProbabilityMeasure π] {z L x y : E → ℝ}
+    {K : Bool → Fin M.T → Kernel E E} {D : Menu.Lift M π z K}
+    {C : Selector E Mix.Weight} {i : ℝ → Mix.Weight} {B δ t τ : ℝ}
+
+-- A finite vector of integrable features controls the branch probability.
+example (h : D.MixInference L) {f : Fin r → E → ℝ} {g : (Fin r → ℝ) → Mix.Weight}
+    (hf : ∀ j, Measurable (f j)) (bf : ∀ j, Integrable (f j) π) (hg : Continuous g) :
+    D.MixComparison L (Mix.fit z D.measurable_rank f hf g hg) (Mix.value π z f g) :=
+  h.compare_integrable hf bf hg
+
+-- The same variance for the two reports and every eventually separated deadline.
+example (h : D.MixComparison L C i) (hL : Measurable L) (h0 : ∀ y, 0 ≤ L y)
+    (hb : ∀ y, |L y| ≤ B) (hδ : 0 < δ) :
+    ∃ t V : ℝ, 0 < t ∧ 0 ≤ V ∧ ∀ A, A = C ∨ A = clock E i →
+      ∀ H : ℕ → ℝ, (∃ b > t, ∀ᶠ n in atTop, b ≤ H n) →
+      Mix.Report (targetLaw M π) (fun n ζ =>
+        D.mixed.targetTotal A n ζ (D.mixed.deadlineIndex A L δ (H n) n ζ) L)
+        (∫ y, L y ∂π) V := by
+  obtain ⟨t,stop⟩ := h.stopped hδ
+  obtain ⟨V,hV,both⟩ := stop.total_deadline hL h0 hb hδ hL ⟨B,hb⟩
+  refine ⟨t,V,stop.positive,hV,?_⟩
+  rintro A (rfl | rfl)
+  · exact (both _ h.fitted).2
+  · exact (both _ h.reference).2
+
+-- The next regularized weight at the fitted sampler's own hit.
+open Mix.Covariance in
+example (hx : Measurable x) (hy : Measurable y) (bx : MemLp x 2 π) (by' : MemLp y 2 π)
+    (hτ : 0 < τ) (stop : D.MixStopped L i δ t) (ε : ℝ) (hε : 0 < ε) :
+    let A := Mix.fit z D.measurable_rank (features x y) (measurable_features hx hy)
+      (weight hτ) (continuous_weight hτ)
+    Tendsto (fun n => targetLaw M π n {ζ |
+      ε ≤ |(D.nextWeight A n ζ (D.mixed.targetIndex A L δ n ζ) : ℝ) -
+        (1/2 + cutCov π z x y t / (τ + (spreadAt π z x t + spreadAt π z y t)))|})
+      atTop (𝓝 0) :=
+  D.covariance_weight_stopped_L2 hx hy bx by' hτ stop ε hε
+
+-- With no ridge, use the exact half-weight fallback at zero trace.
+open Mix.Covariance in
+example (h : D.MixInference L) (hx : Measurable x) (hy : Measurable y)
+    (bx : MemLp x 2 π) (by' : MemLp y 2 π) :
+    D.BorelComparison L
+      (Mix.borelFit z D.measurable_rank (features x y) (measurable_features hx hy) raw measurable_raw)
+      (Mix.value π z (features x y) raw) :=
+  h.compare_raw_L2 hx hy bx by'
+
+-- One shared event block works for a whole interval of mixing weights.
+example (D : Menu.Lift M π z K) (p q : Mix.Weight) (n : ℕ) :
+    (eventLaw M.toSamplerData n).real {e | ∃ a ∈ Icc (min p q) (max p q),
+      ∃ b ∈ Icc (min p q) (max p q), ∃ X : Label n → E, ∃ v,
+      (D.mixed.presentation a).eventBirth X e v ≠ (D.mixed.presentation b).eventBirth X e v} ≤
+      1 - (1 - |(p:ℝ)-(q:ℝ)|)^M.T :=
+  D.mixed_birth_interval p q n
+
+open TwinPeaks in
+example (hm : 0 < m) :
+    ∃ D : Menu.Lift (Plateau.witness m hm) unitDraw (RandomRank.scoreRank unitDraw score) (walks m),
+      D.MixComparison score mixFit mixClock ∧
+      Icc (1/24:ℝ) (2/3) ⊆ (fun s => (mixClock s : ℝ)) '' Icc 0 (Real.log 4) := by
+  obtain ⟨D,h,_⟩ := physical_mixture hm
+  exact ⟨D,h,mixClock_range D⟩
+
+open TwinPeaks in
+example (j : Fin m) {a : ℝ} (ha : a ∈ Ioo (1/8:ℝ) (3/8) ∪ Ioo (5/8) (7/8)) :
+    Mix.kernel (mixClock (-Real.log (3/4))) (fun b => walks m b j) a
+      ({y | 4 < score y} \ connectedComponentIn {y | 4 < score y} a) =
+      ENNReal.ofReal (41/144) :=
+  mix_bridge j ha
+
+open CurvedRidge in
+example (hm : 0 < m) :
+    ∃ (D : Menu.Lift (Plateau.witness m hm) prior (RandomRank.scoreRank prior score) (axes m))
+      (δ : ℝ), 0 < δ ∧ D.BorelComparison score rawFit rawClock ∧
+        D.MixStopped score rawClock δ (bandTime (1/8)) := by
+  obtain ⟨D,h,levels⟩ := physical_raw hm
+  obtain ⟨δ,hδ,stop⟩ := levels (1/8) (by norm_num) (by norm_num)
+  exact ⟨D,δ,hδ,h,stop⟩
+
+end ContinuousMixtureExamples
+
+namespace PhysicalMatrixExamples
+open ParticleReview.Menu ParticleReview.Gate
+open scoped Topology
+variable {m n r : ℕ} {E : Type*} [MeasurableSpace E] [MeasurableEq E]
+    {π : Measure E} [IsProbabilityMeasure π] {z L x y : E → ℝ}
+    {K : Unit → Fin M.T → Kernel E E} {D : Menu.Lift M π z K} {τ δ : ℝ}
+
+-- The same lift is used for arbitrary finite parameter dimension.
+example (h : D.GateInference L) (G : FilterFamily E r)
+    {f : Fin m → E → ℝ} {g : (Fin m → ℝ) → Fin r → Mix.Weight}
+    (hf : ∀ j, Measurable (f j)) (bf : ∀ j, Integrable (f j) π) (hg : Continuous g) :
+    (D.gated G).VectorComparison L (Gate.fit z D.base_rank f hf g hg) (Gate.value π z f g) :=
+  Lift.VectorInference.compare_integrable (h G) hf bf hg
+
+-- Integrability of the five first and second moments suffices for the fit.
+example (h : D.GateInference L) (hx : Measurable x) (hy : Measurable y)
+    (bx : MemLp x 2 π) (by' : MemLp y 2 π) (hτ : 0 < τ) :
+    (D.gated (Gate.ball hx hy)).VectorComparison L (matrixFit z D.base_rank hx hy hτ)
+      (matrixClock π z x y hτ) :=
+  h.compare_ball hx hy bx by' hτ
+
+-- The raw comparison permits zero trace. The fallback is Gate.rawShape_zero.
+example (h : D.GateInference L) (hx : Measurable x) (hy : Measurable y)
+    (bx : MemLp x 2 π) (by' : MemLp y 2 π) :
+    (D.gated (Gate.ball hx hy)).BorelVectorComparison L (Gate.rawFit z D.base_rank hx hy)
+      (Gate.value π z (Mix.Covariance.features x y) Gate.rawShape) :=
+  Lift.VectorInference.compare_raw_shape (h (Gate.ball hx hy)) hx hy bx by'
+
+example (G : FilterFamily E r) (C : Selector E (Fin r → Mix.Weight)) (H : ℝ) :
+    (D.gateEnvelope G C H).L = 2 ^ M.T := rfl
+
+example (z x y : E → ℝ) (X : Label n → E) (o : OrderCode n) (hτ : 0 < τ) (u v : ℝ) :
+    let p := Gate.shape hτ (fun i => physicalMean z (Mix.Covariance.features x y i) X o)
+    u^2 + v^2 ≤ Gate.form p u v ∧ Gate.form p u v ≤ 2 * (u^2 + v^2) :=
+  (Gate.valid_physical z x y X o).spectral hτ u v
+
+open TwinPeaks in
+example (hm : 0 < m) (hτ : 0 < τ) :
+    ∃ (D : Lift (Plateau.witness m hm) unitDraw (RandomRank.scoreRank unitDraw score)
+        (Gate.base hm (halfSteps m))) (δ : ℝ), 0 < δ ∧
+      (D.gated (Gate.ball measurable_feature measurable_score)).VectorStopped score
+        (shapeClock hτ) δ (-Real.log (RandomRank.above unitDraw score (7/2))) := by
+  obtain ⟨D,h⟩ := physical_matrix hm
+  exact ⟨D,(h (Gate.ball measurable_feature measurable_score) hτ).2 (7/2)
+    (by norm_num) (by norm_num)⟩
+
+open CurvedRidge in
+example (hm : 0 < m) (hτ : 0 < τ) :
+    ∃ D : Lift (Plateau.witness m hm) prior (RandomRank.scoreRank prior score)
+        (Gate.base hm (ballBase m)),
+      (D.gated ballGate).VectorComparison score (physicalBallFit hτ) (physicalBallClock hτ) ∧
+      ∃ δ > 0, (D.gated ballGate).VectorStopped score (physicalBallClock hτ) δ (bandTime (1/128)) := by
+  obtain ⟨D,_,h⟩ := physical_ellipsoid hm
+  exact ⟨D,(h hτ).1,(h hτ).2.1 (1/128) (by norm_num) (by norm_num)⟩
+
+open CurvedRidge in
+example (hτ : 0 < τ) (hn : 0 < n) {ι : Type} [Fintype ι]
+    (R : ι → Kernel (ℝ × ℝ) (ℝ × ℝ)) :
+    ∀ᵐ X ∂Measure.pi (fun _ : Label n => prior), ∀ o : OrderCode n,
+      ¬ PlaneRepresented R ((physicalBallFit hτ).c n 0 X o) :=
+  ball_not_finite hτ hn R
+
+-- Fit the same band indicator twice and test physical coordinate displacements.
+open CurvedRidge in
+example (hm : 0 < m) :
+    ∃ (D : Lift (Plateau.witness m hm) prior (RandomRank.scoreRank prior score)
+        (Gate.base hm (ballBase m))) (δ : ℝ), 0 < δ ∧
+      (D.gated ballGate).BorelVectorComparison score ballFit ballClock ∧
+      (D.gated ballGate).VectorStopped score ballClock δ (bandTime (1/8)) := by
+  obtain ⟨D,h,levels⟩ := physical_raw_ball hm
+  obtain ⟨δ,hδ,stop⟩ := levels (1/8) (by norm_num) (by norm_num)
+  exact ⟨D,δ,hδ,h,stop⟩
+
+end PhysicalMatrixExamples
+
+namespace HardEllipsoidExamples
+open ParticleReview.Menu ParticleReview.CurvedRidge
+open scoped Topology
+variable {m : ℕ} {τ δ : ℝ}
+
+-- The bound is uniform in the seed, including seeds outside the square.
+example (a : ℝ × ℝ) (p q : Gate.Shape) :
+    prior.real (Hard.changeSet p q a) ≤ 64 * dist p q :=
+  Hard.change_bound p q a
+
+example {A : Set (ℝ × ℝ)} (hA : MeasurableSet A) (ha : 0 < prior.real A) :
+    Hard.Averaged Hard.ellipsoid (fun _ => prior[|A]) ((prior.real A)⁻¹ * 64) :=
+  Hard.truncated_averaged hA ha
+
+-- The gate is genuinely discontinuous even on feasible survivor shapes.
+example {ε : ℝ} (he : 0 < ε) :
+    ∃ a ∈ Ioo (0:ℝ) 1, dist (Hard.Atom.fitted a) (Hard.Atom.fitted 1) < ε ∧
+      |Hard.Atom.indicator (Hard.Atom.fitted a) Hard.Atom.jump -
+        Hard.Atom.indicator (Hard.Atom.fitted 1) Hard.Atom.jump| = 1 :=
+  Hard.Atom.jump_near he
+
+-- One tolerance for every positive ridge at the same nonconvex band.
+example (hm : 0 < m) :
+    ∃ (D : Lift (Plateau.witness m hm) prior Hard.ridgeRank (Gate.base hm (ballBase m))) (δ : ℝ),
+      0 < δ ∧ ∀ {τ : ℝ} (hτ : 0 < τ),
+        (D.screened Hard.ellipsoid).VectorStopped score (physicalBallClock hτ) δ (bandTime (1/128)) := by
+  obtain ⟨D,_,_,_,_,levels⟩ := physical_hard hm
+  obtain ⟨δ,hδ,_,stop⟩ := levels (1/128) (by norm_num) (by norm_num)
+  exact ⟨D,δ,hδ,stop⟩
+
+-- The raw example fits the band indicator twice. The displacement is physical.
+example (hm : 0 < m) :
+    ∃ (D : Lift (Plateau.witness m hm) prior Hard.ridgeRank (Gate.base hm (ballBase m))) (δ : ℝ),
+      0 < δ ∧ (D.screened Hard.ellipsoid).BorelVectorComparison score ballFit ballClock ∧
+      (D.screened Hard.ellipsoid).VectorStopped score ballClock δ (bandTime (1/8)) := by
+  obtain ⟨D,_,_,raw,_,levels⟩ := physical_hard hm
+  obtain ⟨δ,hδ,stop,_⟩ := levels (1/8) (by norm_num) (by norm_num)
+  exact ⟨D,δ,hδ,raw,stop⟩
+
+example :
+    Hard.move (ballClock (bandTime (1/8))) ballSeed
+      (ballTarget ∩ {b | Hard.ridgeRank b < r (bandTime (1/8))}) = ENNReal.ofReal (1/128) :=
+  (Hard.support_jump_cut (native_time_pos (by norm_num) (by norm_num)).le le_rfl).2 le_rfl
+
+-- The reference fits physical coordinates under the conditional prior and its new rank.
+example {A : Set (ℝ × ℝ)} (hA : MeasurableSet A) (ha : 0 < prior.real A) (hm : 0 < m) :
+    let π := prior[|A]
+    let _ : IsProbabilityMeasure π := Hard.truncated_probability ha
+    let z := RandomRank.scoreRank π score
+    ∃ D : Lift (Plateau.witness m hm) π z (Gate.base hm (fun _ => Kernel.const _ π)),
+      ∀ {τ : ℝ} (hτ : 0 < τ), (D.screened Hard.ellipsoid).VectorComparison score
+        (Gate.matrixFit z D.base_rank measurable_fst measurable_snd hτ)
+        (Gate.matrixClock π z Prod.fst Prod.snd hτ) := by
+  intro π hπ z
+  obtain ⟨D,_,_,comp⟩ := Hard.truncated_ridge hA ha hm
+  exact ⟨D,comp⟩
+
+-- Reveal the first cloud, order and parent. Integrate the remaining attempt.
+example (D : Lift Hard.one prior Hard.ridgeRank (Gate.base zero_lt_one (ballBase 1)))
+    (hτ : 0 < τ) {A : Set Hard.BirthInput} {V : Set (ℝ × ℝ)}
+    (hA : MeasurableSet A) (hV : MeasurableSet V) :
+    targetLaw Hard.one prior 1 {ζ | Hard.birthInput ζ ∈ A ∧
+      (D.screened Hard.ellipsoid).targetBirth (physicalBallFit hτ) 1 ζ 1 ∈ V} =
+      ∫⁻ x in A, Hard.birthLaw D hτ x.1 x.2.1 x.2.2 V ∂Hard.birthInputLaw :=
+  Hard.birthLaw_conditional D hτ hA hV
+
+example (D : Lift Hard.one prior Hard.ridgeRank (Gate.base zero_lt_one (ballBase 1)))
+    (hτ : 0 < τ) {ι : Type} [Fintype ι] (K : ι → Kernel (ℝ × ℝ) (ℝ × ℝ)) :
+    ∃ B : Set (TargetNoise Hard.one (ℝ × ℝ) 1), MeasurableSet B ∧
+      ENNReal.ofReal (1/524288) ≤ targetLaw Hard.one prior 1 B ∧ ∀ ζ ∈ B,
+        let o := (ζ.2 0).1
+        let i := (ζ.2 0).2.1
+        let v := victimRank Hard.ridgeRank ζ.1 o
+        Hard.DiffersAt K (ζ.1 (v.succAbove i)) (Hard.ridgeRank (ζ.1 v))
+          (Hard.birthLaw D hτ ζ.1 o i) := by
+  obtain ⟨B,hB,hb,all⟩ := Hard.first_birth_not_mixture (I := fun _ => ι) (fun _ => K) D hτ
+  exact ⟨B,hB,hb,fun ζ hζ => all ζ hζ 0⟩
+
+-- Low-level calls written for a pointwise Lipschitz filter still elaborate.
+example {d r : ℕ} (M : Model d) {E : Type*} [MeasurableSpace E]
+    (G : Gate.FilterFamily E r) (p : Fin r → Mix.Weight) (a : E) (g : Point d × ℝ → E) :
+    Gate.draw M G p a g = Gate.draw M G.toScreen p a g := rfl
+
+-- One crossing across clipping radii. No second moment of the prior is used.
+example (π : Measure (ℝ × ℝ)) [IsProbabilityMeasure π]
+    {C : ℝ} (hc : 0 < C) (hd : π ≤ ENNReal.ofReal C • volume)
+    {L : ℝ × ℝ → ℝ} (hL : Measurable L) (h0 : ∀ a, 0 ≤ L a)
+    (hf : ∃ F : ℝ, ∀ a, |L a| ≤ F) (ha : 0 < (π {a | 0 < L a}).toReal)
+    (hm : 0 < m) (hδ : 0 < δ) :
+    let z := RandomRank.rank π L
+    ∃ D : Lift (Plateau.witness m hm) (π.prod unitDraw) z
+        (Gate.base hm (fun _ => Kernel.const _ (π.prod unitDraw))),
+      ∃ t > 0, ∀ b : ℝ, 0 < b → ∀ {τ : ℝ} (hτ : 0 < τ),
+        (D.screened (Hard.ellipsoid.pull (Prod.fst (β := ℝ)) measurable_fst)).VectorStopped
+          (fun a => L a.1) (Gate.matrixClock (π.prod unitDraw) z
+            ((Hard.clip b ∘ Prod.fst) ∘ Prod.fst) ((Hard.clip b ∘ Prod.snd) ∘ Prod.fst) hτ) δ t := by
+  obtain ⟨D,h⟩ := Hard.density_reports π hc hd hL h0 hf ha hm
+  obtain ⟨t,ht,law⟩ := h hδ
+  refine ⟨D,t,ht,?_⟩
+  intro b hb τ hτ
+  obtain ⟨hx,bx⟩ := Hard.clip_feature measurable_fst hb π
+  obtain ⟨hy,by'⟩ := Hard.clip_feature measurable_snd hb π
+  exact ((law hx hy bx by').2 hτ).1
+
+end HardEllipsoidExamples
+
+namespace LocationExamples
+open ParticleReview.Location ParticleReview.Menu ParticleReview.CurvedRidge
+open scoped Topology ENNReal
+variable {m : ℕ} {τ δ t : ℝ} {u : ℝ × ℝ → ℝ} {A : Set (ℝ × ℝ)}
+
+-- The aligned orientation has the same area as the inverse orientation.
+example (p : Gate.Shape) :
+    MeasurePreserving (fun z => (det p)⁻¹ • Location.mul p z)
+      (volume[|disc]) (volume[|region (adj p)]) :=
+  unmul_adj_law p
+
+-- The aligned displacement preserves the direction joining two survivors.
+example (x y : ℝ × ℝ) (hτ : 0 < τ) :
+    unmul (adj (Gate.shape hτ (Hard.pair x y))) (x-y) = x-y := by
+  rw [unmul_adj]
+  exact (pair_scaled_axes x y hτ).1
+
+example (x y : ℝ × ℝ) (h : x ≠ y) : det (Gate.rawShape (Hard.pair x y)) = 2 :=
+  (raw_pair_axes h).1
+
+-- One constant for arbitrarily small positive restrictions and every seed.
+example (hA : MeasurableSet A) (ha : 0 < prior.real A) (p q : Gate.Shape) (x : ℝ × ℝ) :
+    (∫ y, |weight A (adj p) x y - weight A (adj q) x y| ∂restricted A) ≤
+      2565 / volume.real disc * dist p q := by
+  simpa only [dist_adj] using weight_variation hA ha (adj p) (adj q) x
+
+example (o : Orientation) (hA : MeasurableSet A) (ha : 0 < prior.real A)
+    (p : Gate.Shape) (x : (ℝ × ℝ) × ℝ) :
+    letI := restricted_probability ha
+    ((volume[|disc]).prod unitDraw).map (proposePair A (o.index p) x) =
+      (o.family hA ha).carried.kernel p x :=
+  o.carried_law hA ha p x
+
+-- A fit at a thin physical band for the full-square walk.
+example (hm : 0 < m) :
+    ∃ (D : Simulation (Plateau.witness m hm) Hard.ridgeRank full) (δ : ℝ),
+      0 < δ ∧ ∀ {τ : ℝ} (hτ : 0 < τ),
+        D.Stopped score δ (bandTime (1/128)) (physicalBallFit hτ) (physicalBallClock hτ) := by
+  obtain ⟨D,_,_,levels⟩ := Location.ridge hm
+  obtain ⟨δ,hδ,h⟩ := levels (1/128) (by norm_num) (by norm_num)
+  exact ⟨D,δ,hδ,(h measurable_fst measurable_snd physical_coordinates_L2.1 physical_coordinates_L2.2).2⟩
+
+-- The conditional mass selects the exact crossing in the restricted band.
+example : (restricted (band (1/4))).real (band (1/128)) ∈ Icc (1/64:ℝ) (1/16) :=
+  small_band_mass
+
+example (hm : 0 < m) :
+    let π := restricted (band (1/4))
+    let ha : 0 < prior.real (band (1/4)) := (band_mass_mem (by norm_num) (by norm_num)).1
+    let _ : IsProbabilityMeasure π := restricted_probability ha
+    let _ := disc_probability
+    let z := RandomRank.scoreRank π score
+    let t := -Real.log (π.real (band (1/128)))
+    ∃ δ > 0, gapCentre π z score δ t = 0 ∧
+      DirectFits (Plateau.witness m hm) π (volume[|disc]) z
+        (RandomRank.measurable_scoreRank π measurable_score)
+        (fun p => propose (band (1/4)) (adj p)) score δ t := by
+  intro π ha hπ hd z t
+  obtain ⟨hl,hu⟩ := small_band_mass
+  obtain ⟨δ,hδ,he,h,_⟩ :=
+    (sample_band .aligned (measurableSet_band (1/4)) ha hm).2 (1/128)
+      (lt_of_lt_of_le (by norm_num) hl) (lt_of_le_of_lt hu (by norm_num))
+  exact ⟨δ,hδ,he.crossing,h⟩
+
+-- Direct disc noise and the two physical coordinates, for any fixed restriction.
+example (o : Orientation) (hA : MeasurableSet A) (ha : 0 < prior.real A)
+    (hm : 0 < m) (hδ : 0 < δ) (hτ : 0 < τ)
+    (hu : Measurable u) (bu : ∃ U : ℝ, ∀ a, |u a| ≤ U) :
+    let π := restricted A
+    let _ : IsProbabilityMeasure π := restricted_probability ha
+    let _ := disc_probability
+    let z := RandomRank.scoreRank π score
+    let hz := RandomRank.measurable_scoreRank π measurable_score
+    ∃ t > 0, DirectReports (Plateau.witness m hm) π (volume[|disc]) z
+      (fun p => propose A (o.index p)) score u
+      (Gate.matrixFit z hz measurable_fst measurable_snd hτ)
+      (Gate.matrixClock π z Prod.fst Prod.snd hτ) δ t
+      (∫ a, u a ∂π) ((∫ a, score a * u a ∂π) / (∫ a, score a ∂π)) := by
+  intro π hπ hd z hz
+  obtain ⟨t,ht,_,h⟩ := (sample_band o hA ha hm).1 hδ
+  obtain ⟨bx,by'⟩ := Hard.truncated_coordinates hA ha
+  exact ⟨t,ht,(h measurable_fst measurable_snd bx by' hu bu).2 hτ⟩
+
+-- A completely flat likelihood uses the carried coordinate at every rank comparison.
+example (hm : 0 < m) (hδ : 0 < δ) (hA : MeasurableSet A) (ha : 0 < prior.real A)
+    (hu : Measurable u) (bu : ∃ U : ℝ, ∀ a, |u a| ≤ U) :
+    let π := restricted A
+    let _ : IsProbabilityMeasure π := restricted_probability ha
+    let _ := disc_probability
+    let ν := π.prod unitDraw
+    let z := RandomRank.rank π (fun _ => 1)
+    let hz := RandomRank.measurable_rank π (measurable_const (a := (1:ℝ)))
+    let X : Measurable (fun a : (ℝ × ℝ) × ℝ => a.1.1) := measurable_fst.fst
+    let Y : Measurable (fun a : (ℝ × ℝ) × ℝ => a.1.2) := measurable_fst.snd
+    ∃ t > 0, DirectReports (Plateau.witness m hm) ν ((volume[|disc]).prod unitDraw)
+      z (fun p => proposePair A (adj p)) (fun _ => 1) (u ∘ Prod.fst)
+      (Gate.rawFit z hz X Y) (Gate.value ν z
+        (Mix.Covariance.features (Prod.fst ∘ Prod.fst) (Prod.snd ∘ Prod.fst)) Gate.rawShape)
+      δ t (∫ a, u a ∂π) (∫ a, u a ∂π) := by
+  intro π hπ hd ν z hz X Y
+  obtain ⟨t,ht,_,h⟩ := sample_score .aligned hA ha (L := fun _ => 1) measurable_const
+    (fun _ => zero_le_one) ⟨1,fun _ => by norm_num⟩ (by simp [← show π = restricted A from rfl]) hm hδ
+  obtain ⟨bx,by'⟩ := Hard.truncated_coordinates hA ha
+  refine ⟨t,ht,?_⟩
+  have raw := (h measurable_fst measurable_snd bx by' hu bu).1
+  simp [π] at raw
+  exact raw
+
+-- Every order and either parent on one event of initial clouds.
+example (hτ : 0 < τ) {I : ℕ → Type*} [∀ l, Fintype (I l)]
+    (K : ∀ l, I l → Kernel (ℝ × ℝ) (ℝ × ℝ)) :
+    ∃ B : Set (Label 1 → ℝ × ℝ), MeasurableSet B ∧
+      ENNReal.ofReal (1/262144) ≤ Measure.pi (fun _ : Label 1 => prior) B ∧
+      ∀ X ∈ B, ∀ o : OrderCode 1, ∀ i : Fin 2, ∀ l,
+        Hard.DiffersAt (K l) (X ((victimRank Hard.ridgeRank X o).succAbove i))
+          (Hard.ridgeRank (X (victimRank Hard.ridgeRank X o)))
+          (condDistrib (observedBirth hτ) (observedInput hτ) observedLaw (X,o,i)) := by
+  obtain ⟨B,hB,hp,h⟩ := observed_all_parents K hτ
+  exact ⟨B,hB,hp,fun X hx o => (h X hx o).2⟩
+
+end LocationExamples
+
+namespace PoolExamples
+open ParticleReview.Pool
+open scoped Topology
+variable {m : ℕ} {δ a b : ℝ}
+
+-- Two copies of the same passing point have two votes against the boundary seed.
+example : (∫ u, pick id 1 1 (fun _ : Fin 2 => (0:ℝ)) u ∂unitDraw) = 1/3 := by
+  have h := integral_pick id 1 id 1 (fun _ : Fin 2 => (0:ℝ))
+  norm_num [avg,Fin.sum_univ_two] at h
+  exact h
+
+-- Both cuts admit the seed and the whole test interval.
+example : op unitDraw 2 id (3/4) quarter (1/3) < op unitDraw 2 id (1/2) quarter (1/3) := by
+  rw [two_cuts.1,two_cuts.2]
+  norm_num
+
+example {S : Set ℝ} (hs : S.Countable) :
+    ∀ᵐ p ∂unitDraw.prod unitDraw, mass (Menu.redrawSnd unitDraw p) Square.rank (1/2) ∉ S :=
+  Square.half_avoids hs
+
+example (hm : 0 < m) (hδ : 0 < δ) :
+    ∃! t : ℝ, 0 ≤ t ∧ Menu.gapCentre (unitDraw.prod unitDraw) Square.rank Square.score δ t = 0 := by
+  obtain ⟨t,stop,_⟩ := (Square.stopped hm).stopped hδ
+  exact ⟨t,⟨stop.positive.le,stop.crossing⟩,fun _ h => stop.unique h.1 h.2⟩
+
+-- The same crossing works for all fixed bounded marks. The total at u = score is evidence.
+example (hm : 0 < m) (hδ : 0 < δ) :
+    let π := unitDraw.prod unitDraw
+    ∃ t > 0, ∀ {u : ℝ × ℝ → ℝ}, Measurable u → (∃ B : ℝ, ∀ p, |u p| ≤ B) →
+      ∃ V W : ℝ, 0 ≤ V ∧ 0 ≤ W ∧ DirectReports π (blockLaw unitDraw m)
+        Square.rank (sample m Square.rank Pool.replace) Square.score u δ t
+        (∫ x, u x ∂π) ((∫ x, Square.score x * u x ∂π) / (∫ x, Square.score x ∂π)) V W := by
+  obtain ⟨t,stop,reports⟩ := (Square.stopped hm).stopped hδ
+  exact ⟨t,stop.positive,reports⟩
+
+-- A deadline that can vary by row, with the same variance as the uncapped total.
+open TwinPeaks Location in
+example (hm : 0 < m) (hδ : 0 < δ) :
+    let z := RandomRank.scoreRank unitDraw TwinPeaks.score
+    let P := directHistory z (sample m z (fun _ => id))
+    let μ := directLaw unitDraw (blockLaw unitDraw m)
+    let E := ∫ x, TwinPeaks.score x ∂unitDraw
+    ∃ t > 0, ∃ V, Mix.Report μ (fun n ζ => History.total z TwinPeaks.score n
+        (History.index z TwinPeaks.score δ n (P n ζ)) (P n ζ)) E V ∧
+      ∀ b : ℕ → ℝ, (∃ c > t, ∀ᶠ n in atTop, c ≤ b n) →
+        Mix.Report μ (fun n ζ => History.total z TwinPeaks.score n
+          (History.deadline z TwinPeaks.score δ (b n) n (P n ζ)) (P n ζ)) E V := by
+  obtain ⟨t,stop,reports⟩ := (TwinPeaks.pool hm).stopped hδ
+  obtain ⟨V,_,_,_,h⟩ := reports TwinPeaks.measurable_score TwinPeaks.score_bound
+  exact ⟨t,stop.positive,V,h.1.1,fun b hb => (h.2 b hb).1⟩
+
+open TwinPeaks in
+example : poolRight (13/4) < poolRight (7/2) ∧ poolRight (7/2) < poolRight 4 ∧
+    poolRight (9/2) < poolRight 4 ∧ poolRight 5 = 0 := by
+  obtain ⟨h₁,h₂,h₃,h₄,h₅⟩ := pool_right_values
+  norm_num [h₁,h₂,h₃,h₄,h₅]
+
+-- Ignore the tie uniform in both reported centres, including under a truncated prior.
+example {X : Type} [MeasurableSpace X] [StandardBorelSpace X] (π : Measure X)
+    [IsProbabilityMeasure π] (hm : 0 < m) (hδ : 0 < δ) {L u : X → ℝ}
+    (hL : Measurable L) (h0 : ∀ x, 0 ≤ L x) (hb : ∃ B : ℝ, ∀ x, |L x| ≤ B)
+    (ha : 0 < (π {x | 0 < L x}).toReal) (hu : Measurable u) (bu : ∃ U : ℝ, ∀ x, |u x| ≤ U) :
+    let z := RandomRank.rank π L
+    let ρ := π.prod unitDraw
+    ∃ t > 0, ∃ V W, DirectReports ρ (blockLaw ρ m) z (sample m z (fun _ => id))
+      (L ∘ Prod.fst) (u ∘ Prod.fst) δ t (∫ x, u x ∂π)
+        ((∫ x, L x * u x ∂π) / (∫ x, L x ∂π)) V W := by
+  obtain ⟨t,stop,reports⟩ := (Pool.score π hm hL h0 hb ha).physical hδ
+  obtain ⟨V,W,_,_,h⟩ := reports hu bu
+  exact ⟨t,stop.positive,V,W,h⟩
+
+open Binary in
+example (n : ℕ) (δ : ℝ) (ζ : Noise m n) (h : ∀ i, Binary.L (ζ.1 i) = 0) :
+    directIndex rank (sample m rank replacePair) Binary.L δ n ζ = 0 :=
+  zero_index δ ζ h
+
+open Binary in
+example (hm : 0 < m) (hδ : 0 < δ) :
+    let P := fun n => directLaw (prior.prod unitDraw) (blockLaw (unitDraw.prod unitDraw) m) n
+        {ζ | directIndex rank (sample m rank replacePair) Binary.L δ n ζ = 0}
+    (∀ n, 0 < P n) ∧ Tendsto P atTop (𝓝 0) := by
+  obtain ⟨t,stop,_⟩ := (Binary.inference hm).stopped hδ
+  refine ⟨fun n => lt_of_lt_of_le ?_ (miss_lower m n δ),stop.miss⟩
+  positivity
+
+example (hab : a ≤ b) :
+    (∫ x, secMass unitDraw Square.rank a x * Pool.gap unitDraw Square.rank a b x ∂unitDraw)
+      ≤ b - a :=
+  gibbs_strip unitDraw unitDraw Square.measurable_rank Square.map_rank hab
+
+-- Difference from an exact section redraw at a specified seed, including a null section.
+example {f : ℝ × ℝ → ℝ} {B : ℝ} (hf : Measurable f) (hb : ∀ x, |f x| ≤ B) (p : ℝ × ℝ) :
+    (∫ y, f y ∂(blockLaw unitDraw m).map (sample m Square.rank Pool.replace a p)) -
+      (∫ y, f (p.1,y) ∂gibbs unitDraw Square.measurable_rank (a,p)) =
+      hold m (secMass unitDraw Square.rank a p.1) * (f p - sec unitDraw Square.rank a f p) :=
+  sample_bias unitDraw m Square.measurable_rank hf hb a p
+
+end PoolExamples
+
+namespace SliceExamples
+open ParticleReview.Slice
+open scoped Topology
+variable {m n : ℕ} {δ a c : ℝ}
+
+-- A seed exactly at the victim rank leaves with the same strict law as every interior seed.
+example (ha : 1/4 ≤ a) (ha' : a ≤ 1/2) {f : ℝ → ℝ} {B : ℝ}
+    (hf : Measurable f) (hb : ∀ x, |f x| ≤ B) :
+    let l := band unitDraw (z := id) measurable_id Measure.map_id
+      (show (0:ℝ) < 1/4 by norm_num) (by norm_num)
+    applyList id a l f a = ∫ x, f x ∂Slice.exact unitDraw id a a := by
+  have h : Resets id a (band unitDraw measurable_id Measure.map_id
+      (show (0:ℝ) < 1/4 by norm_num) (by norm_num)) :=
+    band_resets unitDraw (z := id) measurable_id Measure.map_id
+      (by norm_num : (0:ℝ) < 1/4) (by norm_num) ha (by linarith)
+  exact Resets.value h measurable_id Measure.map_id (by linarith) (by linarith) hf hb le_rfl
+
+example : ∃ l : List (Stage unitDraw), l.length = 12 ∧
+    ∀ b : ℝ, 1/16 ≤ b → b ≤ 1 → Resets id b l := by
+  obtain ⟨l,hl,hr⟩ := dyadic unitDraw (z := id) measurable_id Measure.map_id 3
+  rw [show (1/2:ℝ)^(3+1) = 1/16 by norm_num] at hr
+  exact ⟨l,hl,hr⟩
+
+-- The two retained sections have different masses and flat intervals.
+example (ha : a ∈ Icc (1/2:ℝ) (3/4)) :
+    cdf unitDraw (fun y => Example.z (0,y)) a = 3/4 :=
+  Example.flat ha
+
+example (ha : a ∈ Icc (1/4:ℝ) (1/2)) :
+    cdf unitDraw (fun y => Example.z (1,y)) a = 1/4 :=
+  Example.flat_one ha
+
+example :
+    ∃ F : ℝ → Fin 2 × ℝ → ℝ → Fin 2 × ℝ, (∀ b x u, (F b x u).1 = x.1) ∧
+      ∀ᵐ ζ ∂Pool.directLaw (Example.ν.prod unitDraw) unitDraw n,
+        ∀ δ : ℝ, 0 < δ → Pool.directIndex Example.z F Example.score δ n ζ ≠ 0 := by
+  obtain ⟨F,_,keep,_,h⟩ := Example.fixed_rows
+  exact ⟨F,keep,h.hits n⟩
+
+open TwinPeaks in
+example (hδ : 0 < δ) :
+    ∃! t : ℝ, 0 ≤ t ∧ Menu.gapCentre unitDraw (RandomRank.scoreRank unitDraw score)
+      score δ t = 0 := by
+  obtain ⟨_,_,_,h⟩ := TwinPeaks.slice
+  obtain ⟨t,stop,_⟩ := h.stopped hδ
+  exact ⟨t,⟨stop.positive.le,stop.crossing⟩,fun _ hs => stop.unique hs.1 hs.2⟩
+
+open Pool Pool.Binary in
+example (hm : 0 < m) :
+    ∀ᵐ ζ ∂directLaw (prior.prod unitDraw) (blockLaw (prior.prod unitDraw) m) n,
+      ∀ δ : ℝ, 0 < δ → directIndex rank (sample m rank (fun _ => id)) L δ n ζ ≠ 0 :=
+  (full_redraws hm).2.1.hits n
+
+open Pool Pool.Binary in
+example (hm : 0 < m) :
+    0 < (directLaw (prior.prod unitDraw) (blockLaw (unitDraw.prod unitDraw) m) n).real
+      {ζ | directIndex rank (sample m rank replacePair) L δ n ζ = 0} :=
+  lt_of_lt_of_le (by positivity) ((full_redraws hm).2.2 n δ)
+
+variable {X : Type} [MeasurableSpace X] [StandardBorelSpace X]
+    (π : Measure X) [IsProbabilityMeasure π] {L : X → ℝ}
+    (hL : Measurable L) (h0 : ∀ x, 0 ≤ L x) (hb : ∃ B : ℝ, ∀ x, |L x| ≤ B)
+    (ha : 0 < (π {x | 0 < L x}).toReal)
+
+include hL h0 hb ha in
+example (hδ : 0 < δ) :
+    let z := RandomRank.rank π L
+    ∃ F t, Pool.DirectStop (π.prod unitDraw) unitDraw z F (L ∘ Prod.fst) δ t ∧
+      ∀ {u : X → ℝ}, Measurable u → (∃ U : ℝ, ∀ x, |u x| ≤ U) →
+        ∃ V W : ℝ, 0 ≤ V ∧ 0 ≤ W ∧
+          Pool.DirectReports (π.prod unitDraw) unitDraw z F (L ∘ Prod.fst) (u ∘ Prod.fst)
+            δ t (∫ x, u x ∂π) ((∫ x, L x * u x ∂π) / (∫ x, L x ∂π)) V W := by
+  obtain ⟨F,_,_,h⟩ := Slice.score π hL h0 hb ha
+  exact ⟨F,h.physical hδ⟩
+
+include hL h0 hb ha in
+example (hδ : 0 < δ) :
+    let z := RandomRank.rank π L
+    ∃ F t, Pool.DirectStop (π.prod unitDraw) unitDraw z F (L ∘ Prod.fst) δ t ∧
+      ∀ H > t, Small (π.prod unitDraw) unitDraw z F (missed z (L ∘ Prod.fst) δ H) := by
+  obtain ⟨F,_,_,h⟩ := Slice.score π hL h0 hb ha
+  obtain ⟨t,stop,all⟩ := h.comparison hδ
+  exact ⟨F,t,stop,fun _ hH => (all hH).1⟩
+
+include hL h0 hb ha in
+example (hH : 0 ≤ H) (hc : 0 < c) (hcH : c < Real.exp (-H)) :
+    let z := RandomRank.rank π L
+    ∃ F, Small (π.prod unitDraw) unitDraw z F (escape z c H) := by
+  obtain ⟨F,_,_,h⟩ := Slice.score π hL h0 hb ha
+  exact ⟨F,h.escape hH hc hcH⟩
+
+omit [StandardBorelSpace X] in
+include hL h0 hb ha in
+example (hm : 0 < m) :
+    let z := RandomRank.rank π L
+    let ρ := π.prod unitDraw
+    (∑' k, waiting ρ (Pool.blockLaw ρ m) z (L ∘ Prod.fst)
+        (Pool.sample m z (fun _ => id)) n k) ≤
+      (population n + 1) / (m * (π {x | 0 < L x}).toReal / (m+1)) :=
+  (pool_score_reaches π hm hL h0 hb ha).bound n
+
+end SliceExamples
+
+namespace GrowingPoolExamples
+open ParticleReview.Shared
+open scoped Topology ENNReal ProbabilityTheory
+variable {δ ε : ℝ} {n m : ℕ}
+
+-- Quadratic and cubic numbers of fresh candidates for the same two peaks.
+example : Growing.Full false (fun n => (n+2)^2) unitDraw
+    (RandomRank.scoreRank unitDraw TwinPeaks.score) TwinPeaks.score 1 :=
+  TwinPeaks.growing Growing.Fast.quadratic
+
+example (hδ : 0 < δ) :
+    let z := RandomRank.scoreRank unitDraw TwinPeaks.score
+    let μ := fun n => Pool.blockLaw unitDraw ((n+2)^3)
+    let P := fun n => Pool.sample ((n+2)^3) z (fun _ => id)
+    ∃ t, Growing.RowStop unitDraw μ z P TwinPeaks.score δ t ∧
+      ∃ V W : ℝ, Growing.RowReports unitDraw μ z P TwinPeaks.score TwinPeaks.score δ t
+        (∫ x, TwinPeaks.score x ∂unitDraw)
+        ((∫ x, TwinPeaks.score x * TwinPeaks.score x ∂unitDraw) /
+          (∫ x, TwinPeaks.score x ∂unitDraw)) V W := by
+  obtain ⟨_,_,_,_,h⟩ := TwinPeaks.growing Growing.Fast.cubic
+  obtain ⟨t,_,stop,reports⟩ := h hδ
+  obtain ⟨V,W,_,_,_,hr⟩ := reports TwinPeaks.measurable_score TwinPeaks.score_bound
+  exact ⟨t,stop,V,W,hr⟩
+
+-- Physical marks may ignore the uniform carried for score ties.
+example {X : Type} [MeasurableSpace X] [StandardBorelSpace X] (π : Measure X)
+    [IsProbabilityMeasure π] {L : X → ℝ}
+    (hL : Measurable L) (h0 : ∀ x, 0 ≤ L x) (hb : ∃ B, ∀ x, |L x| ≤ B)
+    (ha : 0 < (π {x | 0 < L x}).toReal) (hδ : 0 < δ) :
+    let z := RandomRank.rank π L
+    let μ := fun n => Pool.blockLaw (π.prod unitDraw) ((n+2)^3)
+    let P := fun n => Pool.sample ((n+2)^3) z (fun _ => id)
+    ∃ t, ∀ {u : X → ℝ}, Measurable u → (∃ B, ∀ x, |u x| ≤ B) →
+      ∃ V W : ℝ, Growing.RowReports (π.prod unitDraw) μ z P (L ∘ Prod.fst)
+        (u ∘ Prod.fst) δ t (∫ x, u x ∂π) ((∫ x, L x * u x ∂π) / (∫ x, L x ∂π)) V W := by
+  obtain ⟨_,_,_,_,h⟩ := Growing.score π Growing.Fast.cubic hL h0 hb ha
+  obtain ⟨t,_,_,hr⟩ := h.physical hδ
+  refine ⟨t,fun {_} hu bu => ?_⟩
+  obtain ⟨V,W,_,_,_,hh⟩ := hr hu bu
+  exact ⟨V,W,hh⟩
+
+section
+open Slice.Example
+
+example : ∃ J : ℝ → Fin 2 × ℝ → ℝ → Fin 2 × ℝ, (∀ a x u, (J a x u).1 = x.1) ∧
+    Growing.Comparison true Flag.prior unitDraw (fun n => Pool.blockLaw unitDraw ((n+2)^3))
+      z score J (fun n => Pool.sample ((n+2)^3) z Pool.replace) := by
+  obtain ⟨J,hold,_,hc⟩ := Slice.Example.growing Growing.Fast.cubic
+  exact ⟨J,hold,hc⟩
+
+-- One auxiliary coin for the whole pool, with two conditional positive masses.
+example : ∃ S : Draws Flag.D Flag.Q z unitDraw unitDraw,
+    Growing.Comparison true Flag.prior (unitDraw.prod unitDraw)
+      (fun n => unitDraw.prod (Pool.blockLaw unitDraw ((n+2)^3)))
+      z score (exactDraw S.d S.G) (fun n => Pool.auxiliary ((n+2)^3) z S.d S.g) := by
+  obtain ⟨S⟩ := Flag.available
+  exact ⟨S,Flag.growing_fast S Growing.Fast.cubic⟩
+
+example (S : Draws Flag.D Flag.Q z unitDraw unitDraw) (hm : 0 < m) :
+    (∑' k, Slice.waiting Flag.prior (unitDraw.prod (Pool.blockLaw unitDraw m)) z score
+      (Pool.auxiliary m z S.d S.g) n k) ≤ (population n + 1) / (m * (3/8) / (m+1)) :=
+  (Flag.pool_reaches S hm).bound n
+
+end
+
+section
+open Shared.Square
+open Pool.Square (rank)
+
+example (hε : 0 < ε) : 0 < prior {x | 2⁻¹ ≤ D x (small ε)} := seed_small hε
+
+example (x : ℝ × ℝ) : 1/4 ≤ ∫ w, Pool.mass (Q w) rank (1/2) ∂D x := average_half x
+
+example (l : ℕ) :
+    Tendsto (fun m => implementation.failure prior n m l) atTop (𝓝 0) :=
+  implementation.prefix_limit prior n l
+
+example (hδ : 0 < δ) (hε : 0 < ε) :
+    implementation.Tracks false prior (fun n => ⌈population n ^ (1 + ε)⌉₊)
+      (fun x => if rank x < 1/2 then 1 else 0) δ := by
+  have h : powerPool false ε = fun n => ⌈population n ^ (1 + ε)⌉₊ := by
+    funext n
+    simp [powerPool]
+  rw [← h]
+  exact plateau false hε hδ
+
+example (hδ : 0 < δ) :
+    implementation.Tracks true prior (subpowerPool true)
+      (fun x => if rank x < 1/2 then 1 else 0) δ :=
+  subpower true hδ
+
+-- Uniform over all sets of stopping indices, on the original noise laws.
+example (hδ : 0 < δ) :
+    let L := fun x => if rank x < 1/2 then (1:ℝ) else 0
+    ∃ E : ℕ → ℝ, Tendsto (fun n => population n * E n) atTop (𝓝 0) ∧
+      ∀ n (A : Set ℕ),
+        |(Pool.directLaw prior (unitDraw.prod unitDraw) n).real
+            (Pool.directIndex rank (exactDraw draw implementation.G) L δ n ⁻¹' A) -
+          (Pool.directLaw prior (unitDraw.prod (Pool.blockLaw prior (subpowerPool true n))) n).real
+            (Pool.directIndex rank (pool (subpowerPool true n)) L δ n ⁻¹' A)| ≤ E n := by
+  intro L
+  have hL : Measurable L := Measurable.ite (measurableSet_lt Pool.Square.measurable_rank
+    measurable_const) measurable_const measurable_const
+  obtain ⟨E,he,h⟩ := (subpower true hδ).readout (Y := fun _ => ℕ) hL
+  exact ⟨E,he,fun n A => h n (fun i _ => i) (fun _ => measurable_const) (fun _ _ _ _ => rfl)
+    A MeasurableSet.of_discrete⟩
+end
+end GrowingPoolExamples
+
+section SharedSectionExamples
+open ParticleReview.Shared ParticleReview.Location ParticleReview.Growing
+open scoped Topology ProbabilityTheory
+attribute [local irreducible] Pool.pickIndex Pool.pick
+variable {X W U V : Type} [MeasurableSpace X] [MeasurableSpace W]
+    [MeasurableSpace U] [MeasurableSpace V]
+    {ρ : Measure U} [IsProbabilityMeasure ρ] {ν : Measure V} [IsProbabilityMeasure ν]
+    {π : Measure X} [IsProbabilityMeasure π] {η : Measure W} [IsProbabilityMeasure η]
+    {z f L : X → ℝ} {δ ε A : ℝ} {n j : ℕ}
+
+section
+variable {D : Kernel X W} {Q : Kernel W X} [IsMarkovKernel D] [IsMarkovKernel Q]
+    [∀ w, NullSingletonClass ((Q w).map z)]
+    (T : Draws D Q z ρ ν) (h : (π ⊗ₘ D).map Prod.swap = η ⊗ₘ Q) (hu : π.map z = unitDraw)
+include h hu
+
+-- The cut is chosen from the current cloud. This event covers every prefix.
+example (t : ℝ) :
+    (Pool.directLaw π (ρ.prod unitDraw) n).real
+      {ζ | ∃ k ≤ j, ¬ MeshGood D Q z (Slice.past z (exactDraw T.d T.G) k ζ)
+        (sectionBudget n j t)} ≤ 2 * Real.exp (-t) := by
+  have r := T.sectionRun h hu
+  exact mesh_confidence _ h r.rank hu r.draw r.bound n j t
+
+example (hf : Measurable f) (hb : ∀ x, |f x| ≤ 1) (hH : 0 ≤ H) (hA : 0 ≤ A) :
+    (Pool.directLaw π (ρ.prod unitDraw) n).real
+      {ζ | ¬ PathGood π z (exactDraw T.d T.G) f n H A ζ} ≤
+        (2 * H + 3) * (2 + 4 * (H+1)^2) * population n ^ (1-A) :=
+  (T.sectionRun h hu).path hf hb hH hA n
+
+example (hf : Measurable f) (bf : ∃ B : ℝ, ∀ x, |f x| ≤ B) (hH : 0 ≤ H) (hε : 0 < ε) :
+    Slice.Small π (ρ.prod unitDraw) z (exactDraw T.d T.G) (fun n => {P |
+      ∃ j ≤ NestedSampling.completed n H,
+        ε ≤ |History.total z f n j P - ∫ x, f x ∂π| ∨
+        ε ≤ |remainingWeight n j * History.liveMean f n j P -
+          ∫ x in {x | z x < Real.exp (-(j:ℝ) / population n)}, f x ∂π|}) :=
+  (T.sectionRun h hu).uniform_reports hf bf hH hε
+
+-- No lower bound on the conditional chance of a positive score.
+example [StandardBorelSpace X] {a : ℝ}
+    (hL : Measurable L) (h0 : ∀ x, 0 ≤ L x) (hb : ∃ B : ℝ, ∀ x, |L x| ≤ B)
+    (ha : 0 < a) (ha1 : a ≤ 1) (hs : ∀ᵐ x ∂π, 0 < L x ↔ z x < a) (hδ : 0 < δ) :
+    ∃ t, SectionStop π (ρ.prod unitDraw) z (exactDraw T.d T.G) L δ t ∧
+      T.Tracks false π (subpowerPool false) L δ := by
+  obtain ⟨t,stop,_,cmp⟩ := T.section_laws h hu (subpower_lower false) hL h0 hb ha ha1 hs hδ
+  exact ⟨t,stop,cmp⟩
+end
+
+-- Both centres integrate over X. Atomlessness is checked on the augmented rank.
+example [StandardBorelSpace X] {D : Kernel (X × ℝ) W} {Q : Kernel W (X × ℝ)}
+    [IsMarkovKernel D] [IsMarkovKernel Q] [∀ w, NullSingletonClass ((Q w).map (RandomRank.rank π L))]
+    (T : Draws D Q (RandomRank.rank π L) ρ ν)
+    (h : ((π.prod unitDraw) ⊗ₘ D).map Prod.swap = η ⊗ₘ Q)
+    (hL : Measurable L) (h0 : ∀ x, 0 ≤ L x) (hb : ∃ B : ℝ, ∀ x, |L x| ≤ B)
+    (ha : 0 < (π {x | 0 < L x}).toReal) (hδ : 0 < δ)
+    (hf : Measurable f) (bf : ∃ B : ℝ, ∀ x, |f x| ≤ B) (hε : 0 < ε) :
+    let r := RandomRank.rank π L
+    let l := L ∘ Prod.fst
+    let E := fun n => {P : History (X × ℝ) n |
+      let j := History.index r l δ n P
+      ε ≤ |History.total r (f ∘ Prod.fst) n j P - ∫ x, f x ∂π| ∨
+      ε ≤ |History.posterior r l (f ∘ Prod.fst) n j P -
+        (∫ x, L x * f x ∂π) / (∫ x, L x ∂π)|}
+    Slice.Small (π.prod unitDraw) (ρ.prod unitDraw) r (exactDraw T.d T.G) E ∧
+      T.PoolSmall true (π.prod unitDraw) (subpowerPool true) E := by
+  obtain ⟨_,_,_,reports⟩ := T.section_score h (subpower_lower true) hL h0 hb ha hδ
+  exact (reports hf bf hε).1
+
+section
+open Shared.Square
+open Pool.Square (rank)
+
+example : plateauTime 1 = Real.log 4 ∧ r (plateauTime 1) = 1/4 := plateau_one
+
+example (s : ℝ) : Menu.gapCentre prior rank halfScore δ s =
+    (1+δ) * min (r s) (1/2) - δ / 2 := plateau_gap δ s
+
+example (hH : Real.log 4 < H) :
+    Slice.Small prior (unitDraw.prod unitDraw) rank (exactDraw draw implementation.G)
+      (Slice.missed rank halfScore 1 H) :=
+  (stopped_sections one_pos).miss (plateau_one.1.trans_lt hH)
+
+example (hδ : 0 < δ) (hε : 0 < ε) :
+    Slice.Small prior (unitDraw.prod unitDraw) rank (exactDraw draw implementation.G)
+      (fun n => {P | ε ≤ |(History.index rank halfScore δ n P : ℝ) / population n -
+        Real.log (2 * (1+δ) / δ)|}) :=
+  (stopped_sections hδ).index hε
+
+example (hδ : 0 < δ) (hε : 0 < ε) :
+    implementation.PoolSmall false prior (subpowerPool false)
+      (fun n => {P | let j := History.index rank halfScore δ n P
+        ε ≤ |History.total rank quarterMark n j P - 1/4| ∨
+        ε ≤ |History.posterior rank halfScore quarterMark n j P - 1/2|}) :=
+  quarter_pool false hδ hε
+
+example (hδ : 0 < δ) :
+    RowStop prior (fun n => unitDraw.prod (Pool.blockLaw prior (subpowerPool true n))) rank
+      (fun n => pool (subpowerPool true n)) halfScore δ (plateauTime δ) :=
+  pool_stop true hδ
+
+example (hδ : 0 < δ) (hε : 0 < ε) (b : ℕ → ℝ)
+    (hb : ∃ c > plateauTime δ, ∀ᶠ n in atTop, c ≤ b n) :
+    Slice.Small prior (unitDraw.prod unitDraw) rank (exactDraw draw implementation.G)
+      (fun n => {P | let j := History.deadline rank halfScore δ (b n) n P
+        ε ≤ |History.total rank quarterMark n j P - 1/4| ∨
+        ε ≤ |History.posterior rank halfScore quarterMark n j P - 1/2|}) := by
+  have ht := ((stopped_sections hδ).reports measurable_quarterMark ⟨1,abs_quarterMark⟩ hε).2 b hb
+  rwa [quarterMark_integral,quarter_posterior] at ht
+end
+end SharedSectionExamples
+
+section SectionGaussianExamples
+open scoped Topology ProbabilityTheory
+open ParticleReview.Growing ParticleReview.Location ParticleReview.Pool ParticleReview.Shared
+attribute [local irreducible] Pool.pickIndex Pool.pick
+
+variable {X W Ω : Type} [MeasurableSpace X] [MeasurableSpace W] [MeasurableSpace Ω]
+    {π : Measure X} [IsProbabilityMeasure π] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {ν : Measure W} [IsProbabilityMeasure ν]
+    {D : Kernel X W} {Q : Kernel W X} [IsMarkovKernel D] [IsMarkovKernel Q]
+    {z f L u : X → ℝ} {F : ℝ → X → Ω → X} {δ C V : ℝ}
+    (R : SectionRun π μ ν D Q z F) (hf : Measurable f) (hb : ∀ x, |f x| ≤ 1)
+    (J : ∀ n, DirectNoise X Ω n → ℕ) (hm : ∀ n, Measurable (J n))
+    (hJ : SectionConsistent π μ H J) (hH : 0 ≤ H)
+
+example : ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ∀ v : ℝ, 0 ≤ v →
+    (directLaw π μ n).real {ζ | ¬ Quiet π μ D Q z F f n (NestedSampling.completed n H)
+      (C * (1+v) * Real.sqrt (population n)) ζ} ≤ 12 * Real.exp (-v) := by
+  obtain ⟨A,hA,h⟩ := R.quiet_root hH
+  exact ⟨A,hA,h hf hb⟩
+
+example : SectionGaussian π μ (fun n ζ => source π μ z F f (J n ζ) ζ /
+    Real.sqrt (population n)) (variance f π + sectionVariance π z H f) :=
+  R.source_index hH hf hb J hm hJ
+
+example (ε : ℝ) (he : 0 < ε) :
+    Tendsto (fun n => (directLaw π μ n).real {ζ |
+      ε ≤ |sectionReport π z F f (J n ζ) ζ -
+        sectionReport π z F f (NestedSampling.completed n H) ζ|}) atTop (𝓝 0) :=
+  R.total_window hH hf hb hJ ε he
+
+example (hfix : ∀ a x, z x ≤ a → sectionStep D Q z a f x = f x) :
+    SectionGaussian π μ (fun n ζ => sectionReport π z F f (J n ζ) ζ)
+      (variance f π + discountVariance π z H f) := R.preserved hH hf hb hfix J hm hJ
+
+-- Only this deterministic horizon occurs in the response hypothesis.
+example (G : ℝ → X → ℝ) (hg : ∀ t, Measurable (G t)) (bg : ∀ t x, |G t x| ≤ 1)
+    (hC : 0 ≤ C) (hc : ∀ s t : ℝ, ∀ x, |G s x - G t x| ≤ C * |s-t|)
+    (hr : SectionResponse π μ D Q z F f G (fun n _ => NestedSampling.completed n H)) :
+    SectionGaussian π μ (fun n ζ => sectionReport π z F f (J n ζ) ζ)
+      (variance (G 0) π + curveVariance π z H G) := R.reduce hH hf hb G hg bg hC hc hr hm hJ
+
+example (st : SectionStop π μ z F L δ H) (hu : Measurable u) (bu : ∃ U : ℝ, ∀ x, |u x| ≤ U)
+    (hc : SectionGaussian π μ
+      (fun n ζ => sectionReport π z F (sectionContrast π L u) (J n ζ) ζ) V) :
+    SectionGaussian π μ (fun n ζ => sectionPosteriorReport π z F L u (J n ζ) ζ)
+      (V / (∫ x, L x ∂π)^2) :=
+  R.posterior_index st.score st.bounded hu bu st.positive hm hJ hc
+
+section
+open Shared.Square
+open Pool.Square (rank)
+
+example (hδ : 0 < δ) :
+    SectionConsistent prior (unitDraw.prod unitDraw) (plateauTime δ)
+      (fun n ζ => History.index rank halfScore δ n
+        (directHistory rank (exactDraw draw implementation.G) n ζ)) :=
+  (stopped_sections hδ).uncapped
+
+example : SectionGaussian prior (unitDraw.prod unitDraw)
+    (fun n ζ => source prior (unitDraw.prod unitDraw) rank (exactDraw draw implementation.G)
+      quarterMark (NestedSampling.completed n (Real.log 4)) ζ / Real.sqrt (population n))
+    (variance quarterMark prior + sectionVariance prior rank (Real.log 4) quarterMark) :=
+  run.source_clt (Real.log_nonneg (by norm_num)) measurable_quarterMark abs_quarterMark
+
+example (hδ : 0 < δ) :
+    let F := exactDraw draw implementation.G
+    SectionGaussian prior (unitDraw.prod unitDraw)
+      (fun n ζ => source prior (unitDraw.prod unitDraw) rank F quarterMark
+        (History.index rank halfScore δ n (directHistory rank F n ζ)) ζ /
+          Real.sqrt (population n))
+      (variance quarterMark prior + sectionVariance prior rank (plateauTime δ) quarterMark) :=
+  ((stopped_sections hδ).limits run measurable_quarterMark abs_quarterMark).1.1
+
+example (hδ : 0 < δ) (b : ℕ → ℝ) (hb : ∃ c > plateauTime δ, ∀ᶠ n in atTop, c ≤ b n) :
+    let F := exactDraw draw implementation.G
+    let J := fun n ζ => History.deadline rank halfScore δ (b n) n (directHistory rank F n ζ)
+    SectionGaussian prior (unitDraw.prod unitDraw)
+      (fun n ζ => sectionReport prior rank F quarterMark (J n ζ) ζ -
+        discountDrift (unitDraw.prod unitDraw) rank F quarterMark (J n ζ) ζ)
+      (variance quarterMark prior + discountVariance prior rank (plateauTime δ) quarterMark) :=
+  (((stopped_sections hδ).limits run measurable_quarterMark abs_quarterMark).2 b hb).2.1
+end
+end SectionGaussianExamples
+
+section SectionResponseExamples
+open scoped Topology ProbabilityTheory
+open ParticleReview.Growing ParticleReview.Location ParticleReview.Pool ParticleReview.Shared
+attribute [local irreducible] Pool.pickIndex Pool.pick
+
+variable {X W Ω : Type} [MeasurableSpace X] [MeasurableSpace W] [MeasurableSpace Ω]
+    {π : Measure X} [IsProbabilityMeasure π] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {ν : Measure W} [IsProbabilityMeasure ν]
+    {D : Kernel X W} {Q : Kernel W X} [IsMarkovKernel D] [IsMarkovKernel Q]
+    {z f L u : X → ℝ} {F : ℝ → X → Ω → X} {δ : ℝ}
+    (R : SectionRun π μ ν D Q z F) (hf : Measurable f) (hb : ∃ C : ℝ, ∀ x, |f x| ≤ C)
+    (hH : 0 ≤ H)
+
+example : SectionResponse π μ D Q z F f (sectionBackwardCurve D Q z f H)
+    (fun n _ => NestedSampling.completed n H) :=
+  R.deterministic_response hH hf hb
+
+example {s : ℝ} (hs : s ∈ Icc 0 H) :
+    let B := sectionIntegrand D Q z f H
+    HasDerivAt (fun a => ∫ x in {x | z x < a}, sectionPrimitive B H s x ∂π) 0 (Real.exp (-s)) := by
+  obtain ⟨K,V⟩ := sectionIntegrand_spec D Q R.rank hH hf hb
+  exact V.shell R.rank R.uniform hs
+
+example (ε : ℝ) (he : 0 < ε) :
+    let G := sectionBackwardCurve D Q z f H
+    Tendsto (fun n => (directLaw π μ n).real {ζ |
+      ε ≤ |sectionReport π z F f (NestedSampling.completed n H) ζ -
+        sectionProjection π μ z F (G 0) (sectionCurve G) (NestedSampling.completed n H) ζ|})
+      atTop (𝓝 0) := R.total_projection hH hf hb ε he
+
+example : SectionGaussian π μ (fun n ζ => sectionReport π z F f
+    (NestedSampling.completed n H) ζ) (sectionResponseVariance π D Q z f H) :=
+  R.gaussian_deterministic hH hf hb
+
+example {J : ∀ n, DirectNoise X Ω n → ℕ} (hm : ∀ n, Measurable (J n))
+    (hJ : SectionConsistent π μ H J) :
+    let G := sectionBackwardCurve D Q z f H
+    SectionGaussian π μ (fun n ζ => sectionReport π z F f (J n ζ) ζ)
+      (variance (G 0) π + curveVariance π z H G) :=
+  R.gaussian_total hH hf hb hm hJ
+
+example (stop : SectionStop π μ z F L δ H) (hu : Measurable u)
+    (bu : ∃ C : ℝ, ∀ x, |u x| ≤ C) (b : ℕ → ℝ) (ht : ∃ t > H, ∀ᶠ n in atTop, t ≤ b n) :
+    SectionGaussian π μ (fun n ζ => sectionPosteriorReport π z F L u
+      (History.deadline z L δ (b n) n (directHistory z F n ζ)) ζ)
+      (sectionResponseVariance π D Q z (sectionContrast π L u) H / (∫ x, L x ∂π)^2) :=
+  (stop.gaussian_posterior R hu bu).2 b ht
+
+section
+open Shared.Square
+open Pool.Square (rank)
+
+-- The strict cut is exactly at the jump of the mark in the limit.
+example :
+    let F := exactDraw draw implementation.G
+    SectionGaussian prior (unitDraw.prod unitDraw)
+      (fun n ζ => sectionReport prior rank F quarterMark
+        (History.index rank halfScore 1 n (directHistory rank F n ζ)) ζ)
+      (sectionResponseVariance prior Shared.Square.D Shared.Square.Q rank quarterMark (Real.log 4)) := by
+  rw [← plateau_one.1]
+  exact ((stopped_sections one_pos).gaussian_total run measurable_quarterMark ⟨1,abs_quarterMark⟩).1
+
+example (hδ : 0 < δ) :
+    let F := exactDraw draw implementation.G
+    SectionGaussian prior (unitDraw.prod unitDraw)
+      (fun n ζ => sectionPosteriorReport prior rank F halfScore quarterMark
+        (History.index rank halfScore δ n (directHistory rank F n ζ)) ζ)
+      (sectionPosteriorVariance prior Shared.Square.D Shared.Square.Q rank halfScore quarterMark
+        (plateauTime δ)) :=
+  ((stopped_sections hδ).gaussian_posterior run measurable_quarterMark ⟨1,abs_quarterMark⟩).1
+end
+end SectionResponseExamples
+
+section SectionJointExamples
+open scoped Topology ProbabilityTheory
+open ParticleReview.Growing ParticleReview.Location ParticleReview.Pool ParticleReview.Shared
+attribute [local irreducible] Pool.pickIndex Pool.pick
+
+variable {X W Ω : Type} [MeasurableSpace X] [MeasurableSpace W] [MeasurableSpace Ω]
+    {π : Measure X} [IsProbabilityMeasure π] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {ν : Measure W} [IsProbabilityMeasure ν]
+    {D : Kernel X W} {Q : Kernel W X} [IsMarkovKernel D] [IsMarkovKernel Q]
+    {z f g L u : X → ℝ} {F : ℝ → X → Ω → X} {δ : ℝ}
+    (R : SectionRun π μ ν D Q z F) (hf : Measurable f) (bf : ∃ C : ℝ, ∀ x, |f x| ≤ C)
+    (hH : 0 ≤ H)
+
+-- Repeated coordinates have a singular joint Gaussian limit.
+example :
+    SectionJointGaussian π μ
+      (fun n ζ (_ : Fin 2) => sectionReport π z F f (NestedSampling.completed n H) ζ)
+      (sectionResponseMatrix π D Q z (fun _ => f) H) :=
+  (R.joint_deterministic hH (f := fun _ : Fin 2 => f) (fun _ => hf) (fun _ => bf)).2
+
+example :
+    let G := sectionBackwardCurve D Q z f H
+    Tendsto (fun n => ∫ ζ, (sectionReport π z F f (NestedSampling.completed n H) ζ -
+      sectionProjection π μ z F (G 0) (sectionCurve G) (NestedSampling.completed n H) ζ)^2
+        ∂directLaw π μ n) atTop (𝓝 0) :=
+  (R.total_projection_L2 hH hf bf).2
+
+example (hg : Measurable g) (bg : ∃ C : ℝ, ∀ x, |g x| ≤ C) :
+    let T := fun (a : X → ℝ) n (ζ : DirectNoise X Ω n) =>
+      History.total z a n (NestedSampling.completed n H) (directHistory z F n ζ)
+    Tendsto (fun n => population n * covariance (T f n) (T g n) (directLaw π μ n))
+      atTop (𝓝 (sectionResponseCov π D Q z f g H)) :=
+  (R.total_moments hH hf bf hg bg (fun _ => measurable_const)
+    (section_fast_deterministic π μ hH)).2
+
+example (stop : SectionStop π μ z F L δ H) (h0 : ∀ x, 0 ≤ L x)
+    (hu : Measurable u) (bu : ∃ C : ℝ, ∀ x, |u x| ≤ C) :
+    let T := fun n (ζ : DirectNoise X Ω n) => let P := directHistory z F n ζ
+      History.total z f n (History.index z L δ n P) P
+    let U := fun n (ζ : DirectNoise X Ω n) => let P := directHistory z F n ζ
+      History.posterior z L u n (History.index z L δ n P) P
+    let c := fun x => (∫ y, L y ∂π)⁻¹ * sectionContrast π L u x
+    Tendsto (fun n => population n * covariance (T n) (U n) (directLaw π μ n))
+      atTop (𝓝 (sectionResponseCov π D Q z f c H)) :=
+  (stop.joint_moments R h0 (.total f hf bf) (.posterior u hu bu)).1.2
+
+-- The ratio has its defined fallback even on a row with no positive score.
+example (n j : ℕ) (P : History X n) (hz : History.total z L n j P = 0)
+    (hu : Measurable u) (bu : ∃ C : ℝ, ∀ x, |u x| ≤ C) :
+    (SectionCoordinate.posterior u hu bu).statistic z L j P = 0 := by
+  simp [SectionCoordinate.statistic,History.posterior,hz]
+
+section
+open Shared.Square
+open Pool.Square (rank)
+private noncomputable def quarterPair (i : Fin 2) : SectionCoordinate (ℝ × ℝ) :=
+  if i = 0 then .total quarterMark measurable_quarterMark ⟨1,abs_quarterMark⟩
+  else .posterior quarterMark measurable_quarterMark ⟨1,abs_quarterMark⟩
+
+-- The mark jumps at the limiting cut. Both coordinates use the same strict hit.
+example :
+    let F := exactDraw draw implementation.G
+    SectionJointGaussian prior (unitDraw.prod unitDraw)
+      (fun n ζ i => let P := directHistory rank F n ζ
+        (quarterPair i).value prior rank halfScore (History.index rank halfScore 1 n P) P)
+      (sectionJointMatrix prior Shared.Square.D Shared.Square.Q rank halfScore quarterPair (Real.log 4)) := by
+  rw [← plateau_one.1]
+  exact ((stopped_sections one_pos).joint_reports run quarterPair).2.1
+
+example (hδ : 0 < δ) :
+    implementation.PoolJoint prior (subpowerPool false) halfScore quarterPair
+      (History.index rank halfScore δ)
+      (sectionJointMatrix prior Shared.Square.D Shared.Square.Q rank halfScore quarterPair
+        (plateauTime δ)) :=
+  ((subpower false hδ).joint_reports run (stopped_sections hδ) quarterPair).2.1
+
+example (hδ : 0 < δ) (b : ℕ → ℝ) (ht : ∃ t > plateauTime δ, ∀ᶠ n in atTop, t ≤ b n) :
+    let C := sectionResponseCov prior Shared.Square.D Shared.Square.Q rank
+      ((quarterPair 0).effective prior halfScore) ((quarterPair 1).effective prior halfScore)
+      (plateauTime δ)
+    implementation.PoolMoments prior (subpowerPool true) halfScore (quarterPair 0) (quarterPair 1)
+      (fun n => History.deadline rank halfScore δ (b n) n) C :=
+  ((subpower true hδ).joint_moments run (stopped_sections hδ) halfScore_nonneg
+    (quarterPair 0) (quarterPair 1)).2 b ht
+
+end
+end SectionJointExamples
+
+section SectionHigherExamples
+open scoped Topology ProbabilityTheory
+open ParticleReview.Growing ParticleReview.Location ParticleReview.Pool ParticleReview.Shared
+attribute [local irreducible] Pool.pickIndex Pool.pick
+
+variable {X W Ω : Type} [MeasurableSpace X] [MeasurableSpace W] [MeasurableSpace Ω]
+    {π : Measure X} [IsProbabilityMeasure π] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {ν : Measure W} [IsProbabilityMeasure ν]
+    {D : Kernel X W} {Q : Kernel W X} [IsMarkovKernel D] [IsMarkovKernel Q]
+    {z f L u : X → ℝ} {F : ℝ → X → Ω → X} {δ : ℝ}
+    (R : SectionRun π μ ν D Q z F) (hf : Measurable f) (bf : ∃ C : ℝ, ∀ x, |f x| ≤ C)
+    (stop : SectionStop π μ z F L δ H) (h0 : ∀ x, 0 ≤ L x)
+
+-- The zero horizon has only the initial empirical fluctuation.
+example :
+    SectionMixedMoments π μ (fun _ ζ (_ : Fin 1) => sectionReport π z F f 0 ζ)
+      (sectionResponseMatrix π D Q z (fun _ => f) 0) := by
+  intro k j
+  simpa only [NestedSampling.completed,mul_zero,Nat.floor_zero] using
+    R.mixed_totals le_rfl (v := fun _ : Fin 1 => f) (fun _ => hf) (fun _ => bf)
+      (fun _ => measurable_const) (section_deterministic π μ le_rfl)
+      (section_capped_deterministic π μ le_rfl) j
+
+-- The empty selection is allowed even for an empty vector.
+example (q : Fin 0 → SectionCoordinate X) :
+    let G := multivariateGaussian 0 (sectionJointMatrix π D Q z L q H)
+    Integrable (fun x => ∏ a : Fin 0, x a) G :=
+  ((stop.mixed_reports R h0 q).1 (fun a : Fin 0 => a)).2.1
+
+example (hu : Measurable u) (bu : ∃ C : ℝ, ∀ x, |u x| ≤ C) :
+    let q := SectionCoordinate.posterior u hu bu
+    SectionProjectionMoment π μ D Q z F (q.effective π L) H (1/2)
+      (fun n ζ => let P := directHistory z F n ζ
+        q.value π z L (History.index z L δ n P) P) :=
+  (stop.projection_Lp R h0 (.posterior u hu bu) (by norm_num : (0:ℝ) < 1/2)).1
+
+example (q : SectionCoordinate X) (b : ℕ → ℝ) (hb : ∃ t > H, ∀ᶠ n in atTop, t ≤ b n) :
+    SectionProjectionMoment π μ D Q z F (q.effective π L) H 6
+      (fun n ζ => let P := directHistory z F n ζ
+        q.value π z L (History.deadline z L δ (b n) n P) P) :=
+  (stop.projection_Lp R h0 q (by norm_num : (0:ℝ) < 6)).2 b hb
+
+section
+open Shared.Square
+open Pool.Square (rank)
+
+-- Two factors from the total and two from the posterior at the same strict hit.
+private def fourthPair : Fin 4 → Fin 2 := ![0, 1, 0, 1]
+
+example :
+    let F := exactDraw draw implementation.G
+    let G := multivariateGaussian 0
+      (sectionJointMatrix prior Shared.Square.D Shared.Square.Q rank halfScore quarterPair (Real.log 4))
+    Tendsto (fun n => ∫ ζ,
+      sectionProduct prior rank halfScore quarterPair fourthPair (History.index rank halfScore 1)
+        n (directHistory rank F n ζ) ∂directLaw prior (unitDraw.prod unitDraw) n)
+      atTop (𝓝 (∫ x, ∏ a, x (fourthPair a) ∂G)) := by
+  rw [← plateau_one.1]
+  exact (((stopped_sections one_pos).mixed_reports run halfScore_nonneg quarterPair).1 fourthPair).2.2
+
+example (hδ : 0 < δ) :
+    implementation.PoolMixedMoment prior (orderPool 2) halfScore quarterPair fourthPair
+      (History.index rank halfScore δ)
+      (sectionJointMatrix prior Shared.Square.D Shared.Square.Q rank halfScore quarterPair
+        (plateauTime δ)) := by
+  have ht := implementation.tracks_order 2 run (stopped_sections hδ) (orderPool_lower 2 _)
+  exact (ht.mixed_reports run (stopped_sections hδ) halfScore_nonneg quarterPair fourthPair
+    (by decide)).1
+
+example (hδ : 0 < δ) (b : ℕ → ℝ) (hb : ∃ t > plateauTime δ, ∀ᶠ n in atTop, t ≤ b n) :
+    implementation.PoolMixedMoment prior (orderPool 2) halfScore quarterPair fourthPair
+      (fun n => History.deadline rank halfScore δ (b n) n)
+      (sectionJointMatrix prior Shared.Square.D Shared.Square.Q rank halfScore quarterPair
+        (plateauTime δ)) := by
+  have ht := implementation.tracks_order 2 run (stopped_sections hδ) (orderPool_lower 2 _)
+  exact (ht.mixed_reports run (stopped_sections hδ) halfScore_nonneg quarterPair fourthPair
+    (by decide)).2 b hb
+
+end
+end SectionHigherExamples
+
+namespace IntrinsicExamples
+open ParticleReview.Intrinsic ParticleReview.Menu
+open scoped Topology
+variable {m n : ℕ} {hm : 0 < m} {a δ : ℝ}
+
+example : prior coin rays = 1 ∧ volume rays = 0 := ⟨prior_rays,rays_null⟩
+
+example (ha : 0 < a) : ¬ IntegrableOn position {x | down x < a} (prior coin) :=
+  lomax_not_integrableOn coin ha
+
+example : (∫ x, down x * position x ∂prior coin) / (∫ x, down x ∂prior coin) = 1 ∧
+    ¬ Integrable (fun x => down x * position x ^ 2) (prior coin) :=
+  ⟨(position_centre coin).2,(position_divergence coin).2⟩
+
+example (ht : 0 < m) : ∃ D : Run coin down ht,
+    D.MixComparison up (increasing coin).fitted (reference (prior coin) down) ∧
+    D.MixStopped up (reference (prior coin) down) 3 (Real.log 2) := by
+  obtain ⟨D,compare,stops⟩ := sampler coin (increasing coin) ht
+  have h := stops (a := 1/2) (by constructor <;> norm_num)
+  rw [show tolerance (1/2) = 3 by norm_num [tolerance],one_div,Real.log_inv,neg_neg] at h
+  exact ⟨D,compare,h⟩
+
+example (D : Run coin down hm) (X : Label n → ℝ × ℝ) (o : OrderCode n)
+    (h : ∀ i : Fin (n+1), (X ((victimRank down X o).succAbove i)).2 ≠ 1) :
+    0 < fittedBirth D 0 X o {1} := (bright_reentry D 0 X o h).2
+
+example (D : Run coin down hm) {ε : ℝ} (he : 0 < ε) (n : ℕ) :
+    ∃ A : Set (Label n → ℝ × ℝ), 0 < (Measure.pi fun _ : Label n => prior coin).real A ∧
+      ∀ X ∈ A, ∀ o : OrderCode n, fittedBirth D 0 X o {1} < ε := by
+  obtain ⟨A,_,hp,h⟩ := bright_reentry_rare D he n
+  exact ⟨A,hp,fun X hx o => ((h X hx).2 o).2⟩
+
+example (D : Run coin down hm) (hδ : 0 < δ) :
+    ∃ t V W : ℝ, D.MixStopped up (reference (prior coin) down) δ t ∧ 0 ≤ V ∧ 0 ≤ W ∧
+      ∀ C, C = (increasing coin).fitted ∨ C = clock _ (reference (prior coin) down) →
+        let μ := targetLaw (Plateau.witness m hm) (prior coin)
+        let J := D.mixed.targetIndex C up δ
+        Mix.Report μ (fun n ζ => D.mixed.targetTotal C n ζ (J n ζ) bright) (1/2) V ∧
+        Mix.Report μ (fun n ζ => D.mixed.targetPosterior C up bright n ζ (J n ζ)) (1/2) W := by
+  obtain ⟨t,V,W,stop,hV,hW,both⟩ := (increasing coin).reports D hδ bright_measurable ⟨1,bright_bound⟩
+  rw [bright_mean,bright_up] at both
+  exact ⟨t,V,W,stop,hV,hW,fun C hC => (both C hC).1⟩
+
+example : (∫ x, cylinderMark {0,7,23} (fun _ => 1) x ∂prior signs) = 1/8 := by
+  rw [cylinderMark_mean _ _ (fun _ => Or.inr rfl)]
+  norm_num
+
+example (D : Run signs down hm) (s : Finset ℕ) (w : ℕ → ℝ) (hw : ∀ i, w i = -1 ∨ w i = 1)
+    (ha : a ∈ Ioo (0:ℝ) 1) :
+    ∃ V : ℝ, 0 ≤ V ∧
+      let C := (increasing signs).fitted
+      let J := D.mixed.targetIndex C up (tolerance a)
+      Mix.Report (targetLaw (Plateau.witness m hm) (prior signs))
+        (fun n ζ => D.mixed.targetPosterior C up (cylinderMark s w) n ζ (J n ζ)) ((1/2)^s.card) V := by
+  have h := increasing signs
+  obtain ⟨V,hV,both⟩ := (h.at_mass D ha).posterior (cylinderMark_measurable s w)
+    ⟨1,cylinderMark_bound s w⟩
+  rw [cylinderMark_up s w hw] at both
+  exact ⟨V,hV,both _ (h.compare D).fitted⟩
+
+example (D : Run coin up hm) (ha : a ∈ Ioo (0:ℝ) 1) :
+    ∃ V : ℝ, 0 ≤ V ∧
+      let C := (decreasing coin).fitted
+      let J := D.mixed.targetIndex C down (tolerance a)
+      Weighted (targetLaw (Plateau.witness m hm) (prior coin))
+        (fun n ζ => D.mixed.targetPosterior C down position n ζ (J n ζ)) 1 V := by
+  obtain ⟨V,hV,both⟩ := position_reports coin D ha
+  exact ⟨V,hV,(both _ (Or.inl rfl)).1⟩
+
+-- A fixed deadline H above the crossing eventually lies below log N.
+example (D : Run coin up hm) (ha : a ∈ Ioo (0:ℝ) 1) (hH : -Real.log a < H) :
+    ∃ V : ℝ, 0 ≤ V ∧ ∀ C, C = (decreasing coin).fitted ∨ C = clock _ (reference (prior coin) up) →
+      let J := D.mixed.deadlineIndex C down (tolerance a) H
+      Mix.Report (targetLaw (Plateau.witness m hm) (prior coin))
+        (fun n ζ => D.mixed.targetPosterior C down position n ζ (J n ζ)) 1 V := by
+  obtain ⟨V,hV,both⟩ := position_reports coin D ha
+  refine ⟨V,hV,fun C hC => ?_⟩
+  have ht := Real.tendsto_log_atTop.comp Growing.population_tendsto
+  refine ((both C hC).2 (fun _ => H) ⟨H,hH,Eventually.of_forall fun _ => le_rfl⟩).2
+    ⟨1,zero_lt_one,?_⟩
+  simpa using ht.eventually (eventually_ge_atTop H)
+
+example (D : Run coin up hm) (hδ : 0 < δ) :
+    ∃ V : ℝ, 0 ≤ V ∧
+      let C := (decreasing coin).fitted
+      let J := D.mixed.targetIndex C down δ
+      Mix.Report (targetLaw (Plateau.witness m hm) (prior coin))
+        (fun n ζ => D.mixed.targetPosterior C down position n ζ (J n ζ)) 1 V := by
+  obtain ⟨_,V,_,hV,both⟩ := position_raw D hδ
+  exact ⟨V,hV,(both _ (Or.inl rfl)).1⟩
+
+-- A position weighted by a cylinder of an infinite sequence.
+example (D : Run signs up hm) (s : Finset ℕ) (w : ℕ → ℝ) (ha : a ∈ Ioo (0:ℝ) 1) :
+    let f := fun x => position x * cylinderMark s w x
+    ∃ V : ℝ, 0 ≤ V ∧
+      let C := (decreasing signs).fitted
+      let J := D.mixed.targetIndex C down (tolerance a)
+      Mix.Report (targetLaw (Plateau.witness m hm) (prior signs))
+        (fun n ζ => D.mixed.targetPosterior C down f n ζ (J n ζ))
+        ((∫ x, down x * f x ∂prior signs) / (∫ x, down x ∂prior signs)) V := by
+  intro f
+  have h : Measurable f := measurable_position.mul (cylinderMark_measurable s w)
+  have b (x) : |f x| ≤ 1 * (1 + position x) := by
+    have hp : 0 ≤ position x := le_max_left _ _
+    rw [one_mul,show f x = position x * cylinderMark s w x from rfl,abs_mul,abs_of_nonneg hp]
+    exact (mul_le_of_le_one_right hp (cylinderMark_bound s w x)).trans (le_add_of_nonneg_left zero_le_one)
+  obtain ⟨V,hV,both⟩ := linear_reports D (tolerance_pos ha) ((decreasing signs).at_mass D ha) h b
+  exact ⟨V,hV,(both _ (Or.inl rfl)).1⟩
+
+end IntrinsicExamples
+
+namespace WeightedExamples
+open ParticleReview.Intrinsic ParticleReview.Menu
+open scoped Topology
+variable {m : ℕ} {hm : 0 < m} {δ t γ : ℝ}
+
+-- Both the numerator and the contrast have an unbounded upper tail.
+example (B c : ℝ) : 0 < (prior coin) {x | B < up x * (position x ^ (1/4:ℝ) - c)} :=
+  weighted_power_contrast_tail coin (by norm_num : (0:ℝ) < 1/4) c B
+
+example : ¬ Integrable (fun x => (up x * position x ^ (1/2:ℝ))^2) (prior signs) := by
+  exact fun h => (lt_irrefl (1/2:ℝ)) ((weighted_power_sq_iff signs (by norm_num : (0:ℝ) < 1/2)).mp h)
+
+example (D : Run coin down hm) (hH : 0 ≤ H) (hγ : γ ∈ Ioo (0:ℝ) (1/2)) :
+    RootApprox D H (fun x => up x * power γ x) := by
+  simpa only [mul_one] using root_weighted_power D hH hγ
+    (g := fun _ => 1) measurable_const (fun _ => (abs_one (α := ℝ)).le)
+
+-- The same row can carry two different powers with different auxiliary factors.
+example (D : Run signs down hm) (hH : 0 ≤ H) :
+    RootApprox D H (fun x => up x * (power (1/4) x * cylinderSign {1} (fun _ => 1) x.2) +
+      (-3) * (up x * (power (1/3) x * cylinderSign {2,5} (fun _ => 1) x.2))) := by
+  have a := root_weighted_power D hH (by constructor <;> norm_num : (1/4:ℝ) ∈ Ioo 0 (1/2))
+    (measurable_cylinderSign {1} (fun _ => 1)) (fun _ => (abs_cylinderSign ..).le)
+  have b := root_weighted_power D hH (by constructor <;> norm_num : (1/3:ℝ) ∈ Ioo 0 (1/2))
+    (measurable_cylinderSign {2,5} (fun _ => 1)) (fun _ => (abs_cylinderSign ..).le)
+  exact a.add (b.scale (-3))
+
+example (D : Run coin down hm) (hδ : 0 < δ) (hγ : γ ∈ Ioo (0:ℝ) (1/2)) :
+    ∃ t, D.MixStopped up (reference (prior coin) down) δ t ∧
+      WeightedLaws D δ t (power γ) (∫ x, up x * power γ x ∂prior coin) := by
+  obtain ⟨t,stop⟩ := ((increasing coin).compare D).stopped hδ
+  exact ⟨t,stop,power_raw D hδ stop hγ⟩
+
+-- Use the crossing at log 2 to get the one-bit laws at tolerance three.
+example (hm : 0 < m) :
+    ∃ D : Run signs down hm, WeightedLaws D 3 (Real.log 2)
+      (fun x => power (1/4) x * cylinderSign {7} (fun _ => 1) x.2) 0 := by
+  obtain ⟨D,_,stops⟩ := sequence_sampler hm
+  have stop := stops (a := 1/2) (by constructor <;> norm_num)
+  rw [show tolerance (1/2) = 3 by norm_num [tolerance],one_div,Real.log_inv,neg_neg] at stop
+  exact ⟨D,bit_power D (by norm_num) stop (by constructor <;> norm_num) 7⟩
+
+example (D : Run signs down hm) (hδ : 0 < δ) (hγ : γ ∈ Ioo (0:ℝ) (1/2))
+    (stop : D.MixStopped up (reference (prior signs) down) δ t) :
+    ∃ W : ℝ, 0 ≤ W ∧
+      let C := (increasing signs).fitted
+      let J := D.mixed.targetIndex C up δ
+      TendstoInDistribution (fun n ζ => Real.sqrt (population n) *
+        D.mixed.targetPosterior C up (fun x => power γ x * cylinderSign {0} (fun _ => 1) x.2)
+          n ζ (J n ζ)) atTop id (targetLaw (Plateau.witness m hm) (prior signs))
+          (gaussianReal 0 W.toNNReal) := by
+  obtain ⟨_,W,_,hW,both⟩ := bit_power D hδ stop hγ 0
+  exact ⟨W,hW,by simpa using (both _ ((increasing signs).compare D).fitted).1.2⟩
+
+example (D : Run signs down hm) (hδ : 0 < δ) (hγ : γ ∈ Ioo (0:ℝ) (1/2))
+    (stop : D.MixStopped up (reference (prior signs) down) δ t)
+    (b : ℕ → ℝ) (hb : ∃ s > t, ∀ᶠ n in atTop, s ≤ b n) :
+    ∃ V : ℝ, 0 ≤ V ∧
+      let C := clock _ (reference (prior signs) down)
+      let J := fun n => D.mixed.deadlineIndex C up δ (b n) n
+      TendstoInDistribution (fun n ζ => Real.sqrt (population n) *
+        D.mixed.targetTotal C n ζ (J n ζ)
+          (fun x => up x * (power γ x * cylinderSign {3} (fun _ => 1) x.2)))
+        atTop id (targetLaw (Plateau.witness m hm) (prior signs))
+          (gaussianReal 0 V.toNNReal) := by
+  obtain ⟨V,_,hV,_,both⟩ := bit_power D hδ stop hγ 3
+  exact ⟨V,hV,by simpa using ((both _ ((increasing signs).compare D).reference).2 b hb).1⟩
+
+end WeightedExamples
